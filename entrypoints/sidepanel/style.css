@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+:root{color-scheme:light dark;font-family:Inter,system-ui,sans-serif;background:#f7f8f5;color:#202923;font-size:13px}*{box-sizing:border-box}body{margin:0}main{padding:18px;max-width:600px;margin:auto}header,.brand,.heading,.actions,form{display:flex;align-items:center;gap:8px}header,.heading{justify-content:space-between}header{margin-bottom:22px}.logo{display:grid;place-items:center;background:#276749;color:white;border-radius:12px;width:38px;height:38px;font-size:24px}h1{font-size:20px;font-weight:750;letter-spacing:-.7px}h2{font-weight:650;font-size:14px}p{margin:4px 0}header p,.muted,footer,small{color:#68776b;font-size:12px}.local{color:#27804d;font-size:11px}input,button{border:1px solid #d8dfd8;border-radius:8px;background:white;color:inherit;padding:8px 10px}input{min-width:0;flex:1}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #27804d;outline-offset:2px}button{cursor:pointer;font-weight:550;white-space:nowrap}button:hover{border-color:#27804d}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#276749;color:white;border-color:#276749}.search{width:100%;margin-bottom:18px}section{margin-bottom:22px}form{margin-top:10px;flex-wrap:wrap}article,.empty{background:white;border:1px solid #dfe4dd;border-radius:12px;padding:12px;margin-top:9px}.workspaceTitle{border:0;background:none;padding:0;text-align:left;font-size:14px;white-space:normal;overflow-wrap:anywhere}.actions{margin-top:12px;flex-wrap:wrap}ul{list-style:none;padding:0;margin:10px 0 0}li{border-top:1px solid #dfe4dd;padding:8px 0}li a,small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}footer{border-top:1px solid #dfe4dd;padding-top:12px;line-height:1.5}@media(prefers-color-scheme:dark){:root{background:#141a17;color:#e1e9e2}article,.empty,input,button{background:#202923;border-color:#3a483e}.primary{background:#276749}header p,.muted,footer,small{color:#a1afa4}li,footer{border-color:#3a483e}.local{color:#85d6a1}}
+
+.savedTab[draggable="true"] { cursor: grab; }
+.savedTab select {
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border: 1px solid #d8dfd8;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+}
+.savedTab select:focus-visible { outline: 2px solid #27804d; outline-offset: 2px; }
+article.dropTarget { outline: 2px solid #27804d; }
+@media (prefers-color-scheme: dark) {
+  .savedTab select { background: #202923; border-color: #3a483e; }
+  article.dropTarget { outline-color: #85d6a1; }
+}

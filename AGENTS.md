@@ -1,0 +1,2 @@
+# Tabloom development guide
+Keep data local by default. Never close existing tabs during restore. Ask for confirmation before destructive actions. Keep UI separate from browser API services. Use strict TypeScript and small components as the project grows. Avoid sending URLs or content to external AI services without explicit consent. Test persistence and recovery before publishing. Run typecheck/build after edits. Current MVP assumes one editing panel at a time; add concurrency safeguards before wider release.
