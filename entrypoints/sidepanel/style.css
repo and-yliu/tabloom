@@ -17,3 +17,49 @@ article.dropTarget { outline: 2px solid #27804d; }
   .savedTab select { background: #202923; border-color: #3a483e; }
   article.dropTarget { outline-color: #85d6a1; }
 }
+
+.organizeReview, .workspaceSuggestions {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid light-dark(#dfe4dd, #3a483e);
+  border-radius: 12px;
+}
+.workspaceSuggestions summary { cursor: pointer; }
+.workspaceSuggestions button { white-space: normal; overflow-wrap: anywhere; }
+.groupNames { display: grid; gap: 8px; margin-top: 12px; }
+.groupNames label { display: grid; gap: 4px; }
+.reviewTitle, .sessionSummary { overflow-wrap: anywhere; }
+.organizeReview select {
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border: 1px solid light-dark(#d8dfd8, #3a483e);
+  border-radius: 6px;
+  background: light-dark(white, #202923);
+}
+.organizeReview select:focus-visible, .workspaceSuggestions summary:focus-visible {
+  outline: 2px solid #27804d;
+  outline-offset: 2px;
+}
+.currentWindowHeading { flex-wrap: wrap; }
+
+.liveTabs { margin-top: 12px; }
+.liveTabs summary, .organizeReview summary { cursor: pointer; }
+.liveSearch { width: 100%; margin: 8px 0; }
+.liveTabList { max-height: 320px; overflow-y: auto; }
+.liveTabList li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; }
+.liveTabList input { margin: 4px 0 0; }
+.stack { display: grid; gap: 4px; min-width: 0; }
+.selectionForm { display: grid; justify-items: start; }
+.selectionForm .stack, .liveTabs > .stack { width: 100%; }
+.checkLabel { display: flex; align-items: center; gap: 6px; }
+.checkLabel input { flex: none; }
+.liveTabs select, .organizeReview select {
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid light-dark(#d8dfd8, #3a483e);
+  border-radius: 6px;
+  background: light-dark(white, #202923);
+  color: inherit;
+}
+.unassigned { margin-top: 12px; }

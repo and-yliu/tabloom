@@ -1,16 +1,87 @@
 import { browser } from 'wxt/browser';
 export type SavedTab = { title: string; url: string };
+export type LiveTab = SavedTab & { id: number; windowId: number; groupId: number };
+export type LiveWindow = { tabs: LiveTab[]; groups: { id: number; name: string }[] };
 export type Workspace = { id: string; name: string; tabs: SavedTab[]; updatedAt: number };
 const key = 'workspaces.v1';
 export const safeUrl = (url: string) => /^https?:\/\//i.test(url);
 export async function load(): Promise<Workspace[]> { return (await browser.storage.local.get(key))[key] as Workspace[] ?? []; }
-export async function save(items: Workspace[]) { await browser.storage.local.set({ [key]: items }); }
-export async function currentTabs(): Promise<SavedTab[]> {
-  const tabs = await browser.tabs.query({ currentWindow: true });
-  return tabs.flatMap(t => t.url && safeUrl(t.url) ? [{ title: t.title || t.url, url: t.url }] : []);
+export async function save(items: Workspace[], previous: Workspace[]): Promise<Workspace[] | null> {
+  return navigator.locks.request('tabloom-workspaces', async () => {
+    const latest = await load();
+    if (JSON.stringify(latest) !== JSON.stringify(previous)) return latest;
+    await browser.storage.local.set({ [key]: items });
+    return null;
+  });
 }
+export async function currentTabs(): Promise<LiveTab[]> {
+  if (!browser?.tabs?.query) throw new Error('Open Tabloom from the browser extension toolbar to access live tabs.');
+  const tabs = await browser.tabs.query({ currentWindow: true });
+  return tabs.flatMap(({ id, title, url, windowId, groupId }) =>
+    id !== undefined && url && safeUrl(url) ? [{ id, title: title || url, url, windowId, groupId }] : []);
+}
+
+export function tabSnapshot({ title, url }: SavedTab): SavedTab {
+  return { title, url };
+}
+
+export function uniqueTabs(tabs: SavedTab[], existing: SavedTab[] = []) {
+  const seen = new Set(existing.map(tab => tab.url));
+  return tabs.filter(tab => {
+    if (seen.has(tab.url)) return false;
+    seen.add(tab.url);
+    return true;
+  });
+}
+
+export async function focusTab(tab: LiveTab) {
+  await browser.tabs.update(tab.id, { active: true });
+  await browser.windows.update(tab.windowId, { focused: true });
+}
+
+async function currentWindow(): Promise<LiveWindow> {
+  const tabs = await currentTabs();
+  const groupIds = [...new Set(tabs.map(tab => tab.groupId).filter(id => id >= 0))];
+  if (!groupIds.length) return { tabs, groups: [] };
+
+  // Membership comes from the tabs; group names are available only with the group API.
+  const groups = await browser.tabGroups?.query?.({ windowId: tabs[0].windowId }).catch(() => []);
+  const titles = new Map(groups?.map(group => [group.id, group.title?.trim()]));
+  return {
+    tabs,
+    groups: groupIds.map((id, index) => ({ id, name: titles.get(id) || `Chrome group ${index + 1}` })),
+  };
+}
+
 export async function restore(workspace: Workspace) {
   const urls = workspace.tabs.map(t => t.url).filter(safeUrl);
   if (!urls.length) throw new Error('No restorable web pages.');
   await browser.windows.create({ url: urls });
+}
+
+export function subscribeToCurrentTabs(onWindow: (window: LiveWindow) => void, onError: (error: unknown) => void) {
+  let active = true;
+  let revision = 0;
+
+  function refresh() {
+    const request = ++revision;
+    void currentWindow().then(window => {
+      if (active && request === revision) onWindow(window);
+    }, error => {
+      if (active && request === revision) onError(error);
+    });
+  }
+
+  const tabs = browser?.tabs;
+  const groups = browser?.tabGroups;
+  const events = [tabs?.onCreated, tabs?.onUpdated, tabs?.onRemoved,
+    tabs?.onAttached, tabs?.onDetached, tabs?.onReplaced, tabs?.onMoved,
+    groups?.onCreated, groups?.onUpdated, groups?.onRemoved];
+  for (const event of events) event?.addListener(refresh);
+  refresh();
+
+  return () => {
+    active = false;
+    for (const event of events) event?.removeListener(refresh);
+  };
 }

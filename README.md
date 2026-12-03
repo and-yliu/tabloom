@@ -1,5 +1,5 @@
 # Tabloom
-Local-first browser workspace starter. Chrome MV3, WXT, React, TypeScript, Tailwind.
+Local-first browser workspace extension. Chrome MV3, WXT, React, TypeScript, Tailwind.
 
 ## Run locally
 Install Node.js 22+ and npm. From this directory run `npm install`, then `npm run dev` to launch the development browser. Click the Tabloom toolbar icon to open the side panel. Alternatively run `npm run build`, visit `chrome://extensions`, enable Developer mode, select Load unpacked, and choose `.output/chrome-mv3`.
@@ -9,8 +9,17 @@ Save the current window's HTTP(S) tabs, search saved workspaces, rename/delete w
 
 To move a saved tab, expand its workspace and choose a destination under **Move to workspace…**, or drag the tab onto another workspace card. Moves update the saved sessions on this device.
 
-## Checks
-`npm run check` and `npm run build` after installing dependencies. Manually verify save, rename, search, delete, restart persistence and restore in a new window. For tab moves, create two workspaces and try both the picker and drag-and-drop. After a Chrome restart, search for the moved tab and resume the destination. Confirm the original browser tabs stay open. Repeat at a narrow side panel width in light and dark mode.
+## Organize a window
 
-## Next
-Live tab updates, multi-panel write coordination, tab drag-and-drop, recovery/export, automatic grouping and optional AI summaries. No account or AI calls in the starter.
+Open **Find and save open tabs** to search titles and URLs, jump to a tab, or select tabs across different searches. Save the selection to a new or existing workspace. **Skip duplicate URLs** excludes URLs already in the destination and repeated copies within the selection. Select **Save Chrome group** to capture an existing group's web tabs and use its name by default. The live group stays open.
+
+Choose **Organize current window** to review up to five suggested workspaces. A suggestion needs related titles across at least two distinct URLs, or three in a window with at least 20 distinct web pages. Expand **Unassigned tabs** to review everything else. Rename, reassign, or add a group, then save the groups you want individually into new or existing workspaces.
+
+**Workspace suggestions** appears when an unsaved open tab closely matches an existing workspace. Save the tab there or dismiss the suggestion for this panel session. Workspace cards show a short recap derived from saved tab titles and domains.
+
+Grouping and naming use local text similarity and domain matches. Summaries use saved metadata. There are no accounts, model downloads, external AI calls, or page-content reads.
+
+## Checks
+`npm test`, `npm run check`, and `npm run build` after installing dependencies. Manually verify save, rename, search, delete, restart persistence and restore in a new window. For tab moves, create two workspaces and try both the picker and drag-and-drop. After a Chrome restart, search for the moved tab and resume the destination. Confirm the original browser tabs stay open. Repeat at a narrow side panel width in light and dark mode.
+
+For V0.2, select tabs across different live searches and save them into an existing workspace. Save a native Chrome group and check its name and tabs. Open the organizer on a crowded window, review the examples, rename or reassign a tab, and save one proposal. Verify that the saved tabs survive a Chrome restart. In a saved workspace's domain, open a different page and try accepting and dismissing suggestions. Check the session recap after moving tabs. If using two panels, verify that saving from stale state surfaces a conflict and refreshes saved workspaces.
