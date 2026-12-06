@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { currentTabs, focusTab, load, save, restore, subscribeToCurrentTabs, tabSnapshot, uniqueTabs, type LiveWindow, type Workspace, type SavedTab } from '../../services/workspaces';
+import { currentTabs, focusTab, load, openWorkspacePage, save, restore, subscribeToCurrentTabs, subscribeToWorkspaces, tabSnapshot, uniqueTabs, type LiveWindow, type ResumeContext, type Workspace, type SavedTab } from '../../services/workspaces';
+import { searchWorkspaces } from '../../services/workspaceSearch';
+import WorkspaceContext from './WorkspaceContext';
 import { summarizeSession } from '../../services/organize';
 import LiveTabs, { type LiveSelection } from './LiveTabs';
 import OrganizeReview from './OrganizeReview';
@@ -10,7 +12,7 @@ const savedTabDragType = 'application/x-tabloom-saved-tab';
 
 type TabLocation = { workspaceId: string; index: number; tab: SavedTab };
 
-export default function App() {
+export default function App({ fullPage = false }: { fullPage?: boolean }) {
   const [items,setItems] = useState<Workspace[]>([]);
   const [liveWindow, setLiveWindow] = useState<LiveWindow>({ tabs: [], groups: [] });
   const { tabs } = liveWindow;
@@ -28,8 +30,14 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    let storageChanged = false;
+    const unsubscribeWorkspaces = subscribeToWorkspaces(value => {
+      storageChanged = true;
+      setItems(value);
+      setReady(true);
+    });
     void load().then(value => {
-      if (active) {
+      if (active && !storageChanged) {
         setItems(value);
         setReady(true);
       }
@@ -41,6 +49,7 @@ export default function App() {
     return () => {
       active = false;
       unsubscribe();
+      unsubscribeWorkspaces();
     };
   }, []);
 
@@ -60,6 +69,7 @@ export default function App() {
     if (!toSave.length) throw new Error('These URLs are already saved in the destination.');
 
     const workspace = {
+      ...destination,
       id: destination?.id ?? crypto.randomUUID(),
       name: destination?.name ?? name,
       tabs: [...(destination?.tabs ?? []), ...toSave],
@@ -122,6 +132,26 @@ export default function App() {
     }
     setItems(next);
   }
+  function saveContext(workspace: Workspace, expected: ResumeContext, next: ResumeContext) {
+    return run(async () => {
+      if (workspace.note !== expected.note || workspace.startingUrl !== expected.startingUrl) {
+        throw new Error('This resume context changed in another view. Cancel and reopen the editor to review it.');
+      }
+      const startingUrl = next.startingUrl || undefined;
+      if (startingUrl && !workspace.tabs.some(tab => tab.url === startingUrl)) {
+        throw new Error('Choose a starting tab that is still in the workspace.');
+      }
+      const updated = { ...workspace };
+      delete updated.note;
+      delete updated.startingUrl;
+      if (next.note?.trim()) updated.note = next.note.trim();
+      if (startingUrl) updated.startingUrl = startingUrl;
+      updated.updatedAt = Date.now();
+      await commit(items.map(item => item === workspace ? updated : item));
+      setMessage('Resume context saved.');
+    });
+  }
+
   async function deleteWorkspace(workspace: Workspace) {
     if (!confirm(`Delete ${workspace.name}?`)) return;
 
@@ -149,7 +179,10 @@ export default function App() {
       const updatedAt = Date.now();
       const next = items.map(workspace => {
         if (workspace === source) {
-          return { ...workspace, updatedAt, tabs: source.tabs.filter((_, index) => index !== location.index) };
+          const tabs = source.tabs.filter((_, index) => index !== location.index);
+          const updated = { ...workspace, updatedAt, tabs };
+          if (!tabs.some(tab => tab.url === updated.startingUrl)) delete updated.startingUrl;
+          return updated;
         }
         if (workspace === destination) {
           return { ...workspace, updatedAt, tabs: [...destination.tabs, location.tab] };
@@ -174,10 +207,17 @@ export default function App() {
       event.dataTransfer.types.includes(savedTabDragType);
   }
 
-  const q=query.trim().toLowerCase();
-  const matches=(t:SavedTab)=>`${t.title} ${t.url}`.toLowerCase().includes(q);
-  return <main><header><div className="brand"><span className="logo">✳</span><div><h1>Tabloom</h1><p>A little space for everything.</p></div></div><span className="local">● Local</span></header>
-  <input className="search" aria-label="Search workspaces and tabs" placeholder="Search your workspaces…" value={query} onChange={e=>setQuery(e.target.value)}/>
+  const results = useMemo(() => searchWorkspaces(items, query), [items, query]);
+  const searching = !!query.trim();
+  return <main className={fullPage ? 'fullWorkspacePage' : undefined}>
+  <header>
+    <div className="brand"><span className="logo">✳</span><div><h1>Tabloom</h1><p>{fullPage ? 'Workspaces' : 'A little space for everything.'}</p></div></div>
+    {fullPage ? <span className="local">● Local</span> :
+      <button type="button" onClick={() => void run(async () => { await openWorkspacePage(); })}>Open full page ↗</button>}
+  </header>
+  <input className="search" type="search" aria-label="Search workspaces and tabs" placeholder="Search by project, page, or note…" value={query} onChange={e=>setQuery(e.target.value)}/>
+  <div className="workspaceLayout">
+  <div className="windowTools">
   <section><div className="heading currentWindowHeading"><h2>Current window</h2><button disabled={!ready || busy || !!reviewTabs} onClick={startReview}>Organize current window</button></div><p className="muted">{tabs.length} web tabs · Save them as a workspace.</p>
   <form onSubmit={e=>{e.preventDefault();if(!ready||busy||!name.trim())return;void run(async()=>{if(editing){await commit(items.map(w=>w.id===editing?{...w,name:name.trim(),updatedAt:Date.now()}:w));setEditing(null)}else{const latest=await currentTabs();await commit([{id:crypto.randomUUID(),name:name.trim(),tabs:latest.map(tabSnapshot),updatedAt:Date.now()},...items])}setName('');setMessage('Workspace saved.');})}}><input aria-label="Workspace name" placeholder="Workspace name" value={name} onChange={e=>setName(e.target.value)}/><button className="primary" disabled={!ready||busy||!name.trim()}>{editing?'Rename':'Save tabs'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setName('')}}>Cancel</button>}</form>
   <LiveTabs window={liveWindow} workspaces={items} disabled={!ready || busy}
@@ -186,7 +226,11 @@ export default function App() {
   </section>
   {reviewTabs && <OrganizeReview tabs={reviewTabs} workspaces={items} busy={busy}
     onSave={(selected, name, destinationId) => run(() => saveTabsToWorkspace(selected, name, destinationId, true))} onCancel={() => setReviewTabs(null)} />}
-  <section><div className="heading"><h2>Workspaces</h2><span className="muted">{items.length}</span></div>{!ready&&<p>Loading…</p>}{ready&&!items.length&&<div className="empty">Your workspaces will live here. Save your first session above.</div>}{items.filter(w=>!q||w.name.toLowerCase().includes(q)||w.tabs.some(matches)).map(w=><article
+  </div>
+  <section className="savedWorkspaces"><div className="heading"><h2>Workspaces</h2><span className="muted">{items.length}</span></div>{!ready&&<p>Loading…</p>}{ready&&!items.length&&<div className="empty">Your workspaces will live here. Save your first session above.</div>}{ready && items.length > 0 && results.length === 0 && <p className="muted">No matching workspaces.</p>}
+  <div className="workspaceCards">{results.map(({ workspace: w, tabs: matchedTabs }) => {
+    const matched = new Set(matchedTabs);
+    return <article
       key={w.id}
       className={dropTarget === w.id ? 'dropTarget' : undefined}
       onDragOver={event => {
@@ -206,10 +250,14 @@ export default function App() {
         endDrag();
         if (location) moveTab(location, w.id);
       }}
-    ><div className="heading"><button className="workspaceTitle" onClick={()=>setExpanded(v=>v.includes(w.id)?v.filter(id=>id!==w.id):[...v,w.id])} aria-expanded={expanded.includes(w.id)||!!q}>{w.name}</button><span className="muted">{w.tabs.length} tabs</span></div>
+    ><div className="heading"><button className="workspaceTitle" onClick={()=>setExpanded(v=>v.includes(w.id)?v.filter(id=>id!==w.id):[...v,w.id])} aria-expanded={expanded.includes(w.id)||searching}>{w.name}</button><span className="muted">{w.tabs.length} tabs</span></div>
     {summaries.get(w.id) && <p className="muted sessionSummary">{summaries.get(w.id)}</p>}
-    <div className="actions"><button className="primary" disabled={busy||!w.tabs.length} onClick={()=>void run(async()=>{await restore(w);setMessage('Opened in a new window.')})}>Resume ↗</button><button disabled={busy} onClick={()=>{setEditing(w.id);setName(w.name)}}>Rename</button><button disabled={busy} onClick={() => void deleteWorkspace(w)}>Delete</button></div>{(expanded.includes(w.id)||q)&&<ul>{w.tabs.map((tab, index) => {
-      if (q && !w.name.toLowerCase().includes(q) && !matches(tab)) return null;
+    <WorkspaceContext workspace={w} busy={busy} onSave={(expected, next) => saveContext(w, expected, next)} />
+    <div className="actions"><button className="primary" disabled={busy||!w.tabs.length} onClick={()=>void run(async()=>{
+      const result = await restore(w);
+      setMessage(result === 'opened' ? 'Opened in a new window.' : 'Opened in a new window. The starting tab could not be focused.');
+    })}>Resume ↗</button><button disabled={busy} onClick={()=>{setEditing(w.id);setName(w.name)}}>Rename</button><button disabled={busy} onClick={() => void deleteWorkspace(w)}>Delete</button></div>{(expanded.includes(w.id)||searching)&&<ul>{w.tabs.map((tab, index) => {
+      if (!matched.has(tab)) return null;
       const location = { workspaceId: w.id, index, tab };
       return <SavedTabRow
         key={`${tab.url}-${index}`}
@@ -224,5 +272,7 @@ export default function App() {
         }}
         onDragEnd={endDrag}
       />;
-    })}</ul>}</article>)}</section><p role="status" className="muted">{message}</p><footer>Saved on this device. Resuming never closes your existing tabs.</footer></main>
+    })}</ul>}</article>;
+  })}</div></section>
+  </div><p role="status" className="muted">{message}</p><footer>Saved on this device. Resuming never closes your existing tabs.</footer></main>
 }

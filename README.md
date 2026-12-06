@@ -19,7 +19,15 @@ Choose **Organize current window** to review up to five suggested workspaces. A 
 
 Grouping and naming use local text similarity and domain matches. Summaries use saved metadata. There are no accounts, model downloads, external AI calls, or page-content reads.
 
+## Pick up where you left off
+
+Choose **Open full page** from the side panel for a wider workspace view. Both views use the same local workspace data. Add resume context to a workspace to capture a short **Where I left off** note and optionally choose a starting tab. **Resume** restores the saved pages in order in a new window and activates the chosen tab there.
+
+Workspace search checks names, notes, saved titles, and URLs. It ranks literal matches and recognizes a small set of related English terms, such as **flight** and **airfare**. Search runs locally.
+
 ## Checks
 `npm test`, `npm run check`, and `npm run build` after installing dependencies. Manually verify save, rename, search, delete, restart persistence and restore in a new window. For tab moves, create two workspaces and try both the picker and drag-and-drop. After a Chrome restart, search for the moved tab and resume the destination. Confirm the original browser tabs stay open. Repeat at a narrow side panel width in light and dark mode.
 
 For V0.2, select tabs across different live searches and save them into an existing workspace. Save a native Chrome group and check its name and tabs. Open the organizer on a crowded window, review the examples, rename or reassign a tab, and save one proposal. Verify that the saved tabs survive a Chrome restart. In a saved workspace's domain, open a different page and try accepting and dismissing suggestions. Check the session recap after moving tabs. If using two panels, verify that saving from stale state surfaces a conflict and refreshes saved workspaces.
+
+For V0.3, add resume context in the full-page view, verify it appears in the side panel, and search using different words from the saved title. Restart Chrome, check the note persists, then resume and confirm that the chosen tab is active in the new window.

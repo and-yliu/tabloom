@@ -2,10 +2,24 @@ import { browser } from 'wxt/browser';
 export type SavedTab = { title: string; url: string };
 export type LiveTab = SavedTab & { id: number; windowId: number; groupId: number };
 export type LiveWindow = { tabs: LiveTab[]; groups: { id: number; name: string }[] };
-export type Workspace = { id: string; name: string; tabs: SavedTab[]; updatedAt: number };
+export type ResumeContext = { note?: string; startingUrl?: string };
+export type Workspace = ResumeContext & { id: string; name: string; tabs: SavedTab[]; updatedAt: number };
 const key = 'workspaces.v1';
 export const safeUrl = (url: string) => /^https?:\/\//i.test(url);
 export async function load(): Promise<Workspace[]> { return (await browser.storage.local.get(key))[key] as Workspace[] ?? []; }
+
+export function subscribeToWorkspaces(onChange: (items: Workspace[]) => void) {
+  const event = browser.storage.onChanged;
+  const listener: Parameters<typeof event.addListener>[0] = (changes, area) => {
+    if (area === 'local' && changes[key]) onChange(changes[key].newValue as Workspace[] ?? []);
+  };
+  event?.addListener(listener);
+  return () => event?.removeListener(listener);
+}
+
+export function openWorkspacePage() {
+  return browser.tabs.create({ url: browser.runtime.getURL('/workspace.html') });
+}
 export async function save(items: Workspace[], previous: Workspace[]): Promise<Workspace[] | null> {
   return navigator.locks.request('tabloom-workspaces', async () => {
     const latest = await load();
@@ -56,7 +70,20 @@ async function currentWindow(): Promise<LiveWindow> {
 export async function restore(workspace: Workspace) {
   const urls = workspace.tabs.map(t => t.url).filter(safeUrl);
   if (!urls.length) throw new Error('No restorable web pages.');
-  await browser.windows.create({ url: urls });
+  const startingIndex = workspace.startingUrl ? urls.indexOf(workspace.startingUrl) : -1;
+  const opened = await browser.windows.create({ url: urls, focused: true });
+  if (startingIndex === -1) return workspace.startingUrl ? 'start-unavailable' : 'opened';
+  if (opened?.id === undefined) return 'start-unavailable';
+
+  try {
+    const tabs = await browser.tabs.query({ windowId: opened.id });
+    const startingTab = tabs.find(tab => tab.index === startingIndex);
+    if (startingTab?.id === undefined) return 'start-unavailable';
+    await browser.tabs.update(startingTab.id, { active: true });
+    return 'opened';
+  } catch {
+    return 'start-unavailable';
+  }
 }
 
 export function subscribeToCurrentTabs(onWindow: (window: LiveWindow) => void, onError: (error: unknown) => void) {
