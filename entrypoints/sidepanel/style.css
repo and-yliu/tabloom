@@ -93,3 +93,7 @@ form.resumeContext { display: grid; gap: 6px; }
 @media (min-width: 1120px) {
   .fullWorkspacePage .workspaceCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.savedTabActions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px; }
+.savedTabActions select { margin-top: 0; }
+.savedTabActions button { padding: 4px 6px; }

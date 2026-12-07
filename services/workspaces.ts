@@ -1,4 +1,4 @@
-import { browser } from 'wxt/browser';
+import { browser, type Browser } from 'wxt/browser';
 export type SavedTab = { title: string; url: string };
 export type LiveTab = SavedTab & { id: number; windowId: number; groupId: number };
 export type LiveWindow = { tabs: LiveTab[]; groups: { id: number; name: string }[] };
@@ -6,6 +6,9 @@ export type ResumeContext = { note?: string; startingUrl?: string };
 export type Workspace = ResumeContext & { id: string; name: string; tabs: SavedTab[]; updatedAt: number };
 const key = 'workspaces.v1';
 export const safeUrl = (url: string) => /^https?:\/\//i.test(url);
+type BrowserTab = Browser.tabs.Tab;
+type DuplicateTab = { id: number; url: string };
+type DuplicatePlan = { windowId: number; tabs: DuplicateTab[] };
 export async function load(): Promise<Workspace[]> { return (await browser.storage.local.get(key))[key] as Workspace[] ?? []; }
 
 export function subscribeToWorkspaces(onChange: (items: Workspace[]) => void) {
@@ -35,8 +38,52 @@ export async function currentTabs(): Promise<LiveTab[]> {
     id !== undefined && url && safeUrl(url) ? [{ id, title: title || url, url, windowId, groupId }] : []);
 }
 
+function duplicateTabs(tabs: BrowserTab[]): DuplicateTab[] {
+  const byUrl = new Map<string, (BrowserTab & DuplicateTab)[]>();
+  for (const tab of tabs) {
+    const { id, url, pendingUrl } = tab;
+    if (id === undefined || !url || !safeUrl(url) || (pendingUrl && pendingUrl !== url)) continue;
+    const copies = byUrl.get(url) ?? [];
+    copies.push({ ...tab, id, url });
+    byUrl.set(url, copies);
+  }
+
+  return [...byUrl.values()].flatMap(copies => {
+    const keep = copies.find(tab => tab.active || tab.pinned) ?? copies.reduce((latest, tab) =>
+      (tab.lastAccessed ?? 0) > (latest.lastAccessed ?? 0) ? tab : latest);
+    return copies.filter(tab => tab !== keep && !tab.active && !tab.pinned).map(({ id, url }) => ({ id, url }));
+  });
+}
+
+export async function planDuplicateClose(): Promise<DuplicatePlan | undefined> {
+  const tabs = await browser.tabs.query({ currentWindow: true });
+  const windowId = tabs[0]?.windowId;
+  if (windowId === undefined) return;
+  const duplicates = duplicateTabs(tabs.filter(tab => tab.windowId === windowId));
+  if (duplicates.length) return { windowId, tabs: duplicates };
+}
+
+export async function closeDuplicateTabs(plan: DuplicatePlan) {
+  await navigator.locks.request('tabloom-close-duplicates', async () => {
+    const tabs = await browser.tabs.query({ windowId: plan.windowId });
+    const latest = new Map(duplicateTabs(tabs.filter(tab => tab.windowId === plan.windowId))
+      .map(({ id, url }) => [id, url]));
+    if (latest.size !== plan.tabs.length || plan.tabs.some(({ id, url }) => latest.get(id) !== url)) {
+      throw new Error('The duplicate tabs changed. Check for duplicates again.');
+    }
+    await browser.tabs.remove(plan.tabs.map(tab => tab.id));
+  });
+}
+
 export function tabSnapshot({ title, url }: SavedTab): SavedTab {
   return { title, url };
+}
+
+export function withoutSavedTab(workspace: Workspace, index: number, updatedAt: number): Workspace {
+  const tabs = workspace.tabs.filter((_, tabIndex) => tabIndex !== index);
+  const updated = { ...workspace, tabs, updatedAt };
+  if (!tabs.some(tab => tab.url === updated.startingUrl)) delete updated.startingUrl;
+  return updated;
 }
 
 export function uniqueTabs(tabs: SavedTab[], existing: SavedTab[] = []) {

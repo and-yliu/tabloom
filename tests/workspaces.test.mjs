@@ -12,7 +12,7 @@ const chrome = {
   },
 };
 globalThis.chrome = chrome;
-const { restore, subscribeToCurrentTabs, subscribeToWorkspaces } = await import('../services/workspaces.ts');
+const { closeDuplicateTabs, planDuplicateClose, restore, subscribeToCurrentTabs, subscribeToWorkspaces, withoutSavedTab } = await import('../services/workspaces.ts');
 
 async function readWindow() {
   let unsubscribe;
@@ -80,4 +80,50 @@ test('storage changes refresh both workspace views without reacting to sync chan
   assert.deepEqual(updates, [changes['workspaces.v1'].newValue]);
   unsubscribe();
   assert.equal(listener, undefined);
+});
+
+test('removing a saved tab clears the starting tab only when its last copy is removed', () => {
+  const url = 'https://example.com/start';
+  const workspace = {
+    id: 'project', name: 'Project', updatedAt: 1, note: 'Follow up', startingUrl: url,
+    tabs: [{ title: 'First', url }, { title: 'Second', url }],
+  };
+
+  const oneLeft = withoutSavedTab(workspace, 0, 2);
+  assert.deepEqual(oneLeft.tabs, [workspace.tabs[1]]);
+  assert.equal(oneLeft.startingUrl, url);
+
+  const empty = withoutSavedTab(oneLeft, 0, 3);
+  assert.deepEqual(empty, { id: 'project', name: 'Project', updatedAt: 3, note: 'Follow up', tabs: [] });
+  assert.equal(workspace.tabs.length, 2);
+});
+
+test('duplicate closing keeps protected tabs and the most recent unprotected copy', async () => {
+  const a = 'https://example.com/a';
+  const b = 'https://example.com/b';
+  const tabs = [
+    { id: 1, url: a, active: true },
+    { id: 2, url: a, pinned: true },
+    { id: 3, url: a, lastAccessed: 100 },
+    { id: 4, url: b, lastAccessed: 10 },
+    { id: 5, url: b, lastAccessed: 20 },
+    { id: 6, url: b + '?draft=1' },
+    { id: 7, url: b, pendingUrl: b + '/new' },
+    { id: 8, url: b, windowId: 99 },
+  ].map(tab => ({ windowId: 12, ...tab }));
+  const requests = [];
+  const removed = [];
+  chrome.tabs.query = async filter => { requests.push(filter); return tabs; };
+  chrome.tabs.remove = async ids => { removed.push(...ids); };
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: async (_name, run) => run() } });
+
+  const plan = await planDuplicateClose();
+  assert.deepEqual(plan, { windowId: 12, tabs: [{ id: 3, url: a }, { id: 4, url: b }] });
+  await closeDuplicateTabs(plan);
+  assert.deepEqual(requests, [{ currentWindow: true }, { windowId: 12 }]);
+  assert.deepEqual(removed, [3, 4]);
+
+  tabs[2].url = 'https://example.com/now-unique';
+  await assert.rejects(closeDuplicateTabs(plan), /duplicate tabs changed/);
+  assert.deepEqual(removed, [3, 4]);
 });

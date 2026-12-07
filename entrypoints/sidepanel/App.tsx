@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { currentTabs, focusTab, load, openWorkspacePage, save, restore, subscribeToCurrentTabs, subscribeToWorkspaces, tabSnapshot, uniqueTabs, type LiveWindow, type ResumeContext, type Workspace, type SavedTab } from '../../services/workspaces';
+import { closeDuplicateTabs, currentTabs, focusTab, load, openWorkspacePage, planDuplicateClose, save, restore, subscribeToCurrentTabs, subscribeToWorkspaces, tabSnapshot, uniqueTabs, withoutSavedTab, type LiveWindow, type ResumeContext, type Workspace, type SavedTab } from '../../services/workspaces';
 import { searchWorkspaces } from '../../services/workspaceSearch';
 import WorkspaceContext from './WorkspaceContext';
 import { summarizeSession } from '../../services/organize';
@@ -52,6 +52,21 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
       unsubscribeWorkspaces();
     };
   }, []);
+
+  function closeDuplicates() {
+    void run(async () => {
+      const plan = await planDuplicateClose();
+      if (!plan) {
+        setMessage('No duplicate tabs to close in this window.');
+        return;
+      }
+      const count = plan.tabs.length;
+      const label = `${count} duplicate ${count === 1 ? 'tab' : 'tabs'}`;
+      if (!confirm(`Close ${label} in this window? Active and pinned tabs stay open. Unsaved changes in closed tabs may be lost.`)) return;
+      await closeDuplicateTabs(plan);
+      setMessage(`Closed ${label}.`);
+    });
+  }
 
   function startReview() {
     void run(async () => {
@@ -166,6 +181,21 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     });
   }
 
+  function removeTab(location: TabLocation) {
+    void run(async () => {
+      const workspace = items.find(item => item.id === location.workspaceId);
+      if (!workspace || workspace.tabs[location.index] !== location.tab) {
+        throw new Error('This saved tab or workspace has changed. Review it and try again.');
+      }
+
+      if (!confirm(`Remove “${location.tab.title}” from “${workspace.name}”? Any open browser tab will stay open.`)) return;
+
+      const updated = withoutSavedTab(workspace, location.index, Date.now());
+      await commit(items.map(item => item === workspace ? updated : item));
+      setMessage(`Removed tab from ${workspace.name}.`);
+    });
+  }
+
   function moveTab(location: TabLocation, destinationId: string) {
     if (location.workspaceId === destinationId) return;
 
@@ -179,10 +209,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
       const updatedAt = Date.now();
       const next = items.map(workspace => {
         if (workspace === source) {
-          const tabs = source.tabs.filter((_, index) => index !== location.index);
-          const updated = { ...workspace, updatedAt, tabs };
-          if (!tabs.some(tab => tab.url === updated.startingUrl)) delete updated.startingUrl;
-          return updated;
+          return withoutSavedTab(source, location.index, updatedAt);
         }
         if (workspace === destination) {
           return { ...workspace, updatedAt, tabs: [...destination.tabs, location.tab] };
@@ -218,7 +245,11 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   <input className="search" type="search" aria-label="Search workspaces and tabs" placeholder="Search by project, page, or note…" value={query} onChange={e=>setQuery(e.target.value)}/>
   <div className="workspaceLayout">
   <div className="windowTools">
-  <section><div className="heading currentWindowHeading"><h2>Current window</h2><button disabled={!ready || busy || !!reviewTabs} onClick={startReview}>Organize current window</button></div><p className="muted">{tabs.length} web tabs · Save them as a workspace.</p>
+  <section><div className="heading currentWindowHeading"><h2>Current window</h2></div><p className="muted">{tabs.length} web tabs · Save them as a workspace.</p>
+  <div className="actions">
+    <button disabled={!ready || busy || !!reviewTabs} onClick={startReview}>Organize current window</button>
+    <button disabled={busy} onClick={closeDuplicates}>Close duplicate tabs</button>
+  </div>
   <form onSubmit={e=>{e.preventDefault();if(!ready||busy||!name.trim())return;void run(async()=>{if(editing){await commit(items.map(w=>w.id===editing?{...w,name:name.trim(),updatedAt:Date.now()}:w));setEditing(null)}else{const latest=await currentTabs();await commit([{id:crypto.randomUUID(),name:name.trim(),tabs:latest.map(tabSnapshot),updatedAt:Date.now()},...items])}setName('');setMessage('Workspace saved.');})}}><input aria-label="Workspace name" placeholder="Workspace name" value={name} onChange={e=>setName(e.target.value)}/><button className="primary" disabled={!ready||busy||!name.trim()}>{editing?'Rename':'Save tabs'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setName('')}}>Cancel</button>}</form>
   <LiveTabs window={liveWindow} workspaces={items} disabled={!ready || busy}
     onFocus={tab => void run(() => focusTab(tab))} onSave={saveSelection} />
@@ -265,6 +296,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
         destinations={items.filter(workspace => workspace.id !== w.id)}
         busy={busy}
         onMove={destinationId => moveTab(location, destinationId)}
+        onRemove={() => removeTab(location)}
         onDragStart={event => {
           event.dataTransfer.setData(savedTabDragType, '');
           event.dataTransfer.effectAllowed = 'move';
