@@ -97,3 +97,11 @@ form.resumeContext { display: grid; gap: 6px; }
 .savedTabActions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px; }
 .savedTabActions select { margin-top: 0; }
 .savedTabActions button { padding: 4px 6px; }
+
+.blocklist { margin-top: 12px; padding: 10px 12px; border: 1px solid light-dark(#dfe4dd, #3a483e); border-radius: 10px; }
+.blocklist summary { cursor: pointer; font-weight: 650; }
+.blocklist summary .muted { margin-left: 4px; font-weight: 400; }
+.blocklist ul { margin-top: 8px; }
+.blocklist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.blocklist li span { overflow-wrap: anywhere; min-width: 0; }
+.blocklist li button { padding: 4px 7px; }

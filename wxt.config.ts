@@ -1,3 +1,3 @@
 import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
-export default defineConfig({ modules: ['@wxt-dev/module-react'], vite: () => ({plugins: [tailwindcss()]}), manifest: { name: 'Tabloom', description: 'Save and resume your browsing workspaces.', permissions: ['tabs','storage','sidePanel','tabGroups'], action: { default_title: 'Open Tabloom' } } });
+export default defineConfig({ modules: ['@wxt-dev/module-react'], vite: () => ({plugins: [tailwindcss()]}), manifest: { name: 'Tabloom', description: 'Save and resume your browsing workspaces.', permissions: ['tabs','storage','sidePanel','tabGroups','declarativeNetRequest'], host_permissions: ['<all_urls>'], web_accessible_resources: [{ resources: ['blocked.html'], matches: ['<all_urls>'] }], action: { default_title: 'Open Tabloom' } } });

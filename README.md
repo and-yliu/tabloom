@@ -19,6 +19,10 @@ Choose **Organize current window** to review up to five suggested workspaces. A 
 
 Grouping and naming use local text similarity and domain matches. Summaries use saved metadata. There are no accounts, model downloads, external AI calls, or page-content reads.
 
+## Block distracting websites
+
+Open **Blocked websites**, add a domain such as `example.com`, and Tabloom will replace visits to that domain or any of its subdomains with a local blocked-page notice. Remove a domain with **Allow**. The list stays in `chrome.storage.local`; Tabloom does not send browsing data anywhere.
+
 ## Pick up where you left off
 
 Choose **Open full page** from the side panel for a wider workspace view. Both views use the same local workspace data. Add resume context to a workspace to capture a short **Where I left off** note and optionally choose a starting tab. **Resume** restores the saved pages in order in a new window and activates the chosen tab there.

@@ -7,6 +7,7 @@ import LiveTabs, { type LiveSelection } from './LiveTabs';
 import OrganizeReview from './OrganizeReview';
 import WorkspaceSuggestions from './WorkspaceSuggestions';
 import SavedTabRow from './SavedTabRow';
+import Blocklist from './Blocklist';
 
 const savedTabDragType = 'application/x-tabloom-saved-tab';
 
@@ -250,6 +251,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     <button disabled={!ready || busy || !!reviewTabs} onClick={startReview}>Organize current window</button>
     <button disabled={busy} onClick={closeDuplicates}>Close duplicate tabs</button>
   </div>
+  <Blocklist />
   <form onSubmit={e=>{e.preventDefault();if(!ready||busy||!name.trim())return;void run(async()=>{if(editing){await commit(items.map(w=>w.id===editing?{...w,name:name.trim(),updatedAt:Date.now()}:w));setEditing(null)}else{const latest=await currentTabs();await commit([{id:crypto.randomUUID(),name:name.trim(),tabs:latest.map(tabSnapshot),updatedAt:Date.now()},...items])}setName('');setMessage('Workspace saved.');})}}><input aria-label="Workspace name" placeholder="Workspace name" value={name} onChange={e=>setName(e.target.value)}/><button className="primary" disabled={!ready||busy||!name.trim()}>{editing?'Rename':'Save tabs'}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setName('')}}>Cancel</button>}</form>
   <LiveTabs window={liveWindow} workspaces={items} disabled={!ready || busy}
     onFocus={tab => void run(() => focusTab(tab))} onSave={saveSelection} />
