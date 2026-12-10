@@ -3,6 +3,9 @@ import { loadBlocklist, subscribeToBlocklist, type BlockedSite } from '../servic
 export default defineBackground(() => {
   void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);
 
+  // Chrome shares the dynamic ruleset with Incognito. Only one worker should update it.
+  if (browser.extension.inIncognitoContext) return;
+
   async function updateBlockRules(sites: BlockedSite[]) {
     const existing = await browser.declarativeNetRequest.getDynamicRules();
     await browser.declarativeNetRequest.updateDynamicRules({
