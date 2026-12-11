@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react';
-import { loadBlocklist, normalizeHostname, saveBlocklist, subscribeToBlocklist, type BlockedSite } from '../../services/blocklist';
+import { expiryFromDuration, expiryFromLocalDateTime, loadBlocklist, normalizeHostname, saveBlocklist, subscribeToBlocklist, type BlockDuration, type BlockedSite } from '../../services/blocklist';
+
+type ExpiryChoice = BlockDuration | 'custom';
+
+function localDateTimeValue(date: Date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
 
 export default function Blocklist() {
   const [sites, setSites] = useState<BlockedSite[]>([]);
   const [value, setValue] = useState('');
+  const [duration, setDuration] = useState<ExpiryChoice>('day');
+  const [customExpiry, setCustomExpiry] = useState(() => localDateTimeValue(new Date(Date.now() + 60 * 60 * 1000)));
   const [message, setMessage] = useState('');
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,7 +60,10 @@ export default function Blocklist() {
       try {
         const hostname = normalizeHostname(value);
         if (sites.some(site => site.hostname === hostname)) throw new Error(`${hostname} is already blocked.`);
-        void commit([...sites, { hostname }]).then(saved => {
+        const expiresAt = duration === 'custom'
+          ? expiryFromLocalDateTime(customExpiry)
+          : expiryFromDuration(duration);
+        void commit([...sites, { hostname, ...(expiresAt ? { expiresAt } : {}) }]).then(saved => {
           if (saved) { setValue(''); setMessage(`${hostname} is now blocked.`); }
         });
       } catch (error) {
@@ -59,10 +71,28 @@ export default function Blocklist() {
       }
     }}>
       <input aria-label="Website to block" placeholder="example.com" value={value} onChange={event => setValue(event.currentTarget.value)} />
+      <select aria-label="Block duration" value={duration} onChange={event => setDuration(event.currentTarget.value as ExpiryChoice)}>
+        <option value="hour">For 1 hour</option>
+        <option value="today">Until end of today</option>
+        <option value="day">For 1 day</option>
+        <option value="week">For 1 week</option>
+        <option value="custom">Until a date and time…</option>
+        <option value="never">Until I allow it</option>
+      </select>
+      {duration === 'custom' && <input
+        type="datetime-local"
+        aria-label="Block until"
+        min={localDateTimeValue(new Date())}
+        value={customExpiry}
+        onChange={event => setCustomExpiry(event.currentTarget.value)}
+        required
+      />}
       <button className="primary" disabled={!ready || busy || !value.trim()}>Block</button>
     </form>
     {sites.length > 0 && <ul>{sites.map(site => <li key={site.hostname}>
-      <span>{site.hostname}</span>
+      <span><strong>{site.hostname}</strong><small>{site.expiresAt
+        ? `Blocked until ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(site.expiresAt)}`
+        : 'Blocked until you allow it'}</small></span>
       <button type="button" disabled={busy} onClick={() => void commit(sites.filter(item => item !== site))}>Allow</button>
     </li>)}</ul>}
     <p className="muted" role="status">{message}</p>

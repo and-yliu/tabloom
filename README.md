@@ -21,7 +21,7 @@ Grouping and naming use local text similarity and domain matches. Summaries use 
 
 ## Block distracting websites
 
-Open **Blocked websites**, add a domain such as `example.com`, and Tabloom will replace visits to that domain or any of its subdomains with a local blocked-page notice. Remove a domain with **Allow**. The list stays in `chrome.storage.local`; Tabloom does not send browsing data anywhere.
+Open **Blocked websites**, add a domain such as `example.com`, and choose whether to block it for a preset duration, until an exact local date and time, or until you allow it. Tabloom replaces visits to that domain or any of its subdomains with a local blocked-page notice and removes timed blocks automatically. The list stays in `chrome.storage.local`; Tabloom does not send browsing data anywhere.
 
 ## Pick up where you left off
 

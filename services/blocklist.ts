@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 
-export type BlockedSite = { hostname: string };
+export type BlockedSite = { hostname: string; expiresAt?: number };
+export type BlockDuration = 'hour' | 'today' | 'day' | 'week' | 'never';
 
 const key = 'blocked-sites.v1';
 
@@ -30,8 +31,31 @@ export function isBlockedUrl(value: string, sites: BlockedSite[]) {
   } catch {
     return false;
   }
-  return sites.some(site => hostname === site.hostname || hostname.endsWith(`.${site.hostname}`));
+  const now = Date.now();
+  return sites.some(site => (!site.expiresAt || site.expiresAt > now) &&
+    (hostname === site.hostname || hostname.endsWith(`.${site.hostname}`)));
 }
+
+export function expiryFromDuration(duration: BlockDuration, now = Date.now()) {
+  if (duration === 'never') return undefined;
+  if (duration === 'today') {
+    const end = new Date(now);
+    end.setHours(23, 59, 59, 999);
+    return end.getTime();
+  }
+  const hours = duration === 'hour' ? 1 : duration === 'day' ? 24 : 24 * 7;
+  return now + hours * 60 * 60 * 1000;
+}
+
+export function expiryFromLocalDateTime(value: string, now = Date.now()) {
+  const expiresAt = new Date(value).getTime();
+  if (!Number.isFinite(expiresAt)) throw new Error('Choose a valid expiry date and time.');
+  if (expiresAt <= now) throw new Error('Choose an expiry time in the future.');
+  return expiresAt;
+}
+
+export const activeBlockedSites = (sites: BlockedSite[], now = Date.now()) =>
+  sites.filter(site => !site.expiresAt || site.expiresAt > now);
 
 export async function loadBlocklist(): Promise<BlockedSite[]> {
   return (await browser.storage.local.get(key))[key] as BlockedSite[] ?? [];
@@ -43,6 +67,15 @@ export async function saveBlocklist(sites: BlockedSite[], previous: BlockedSite[
     if (JSON.stringify(latest) !== JSON.stringify(previous)) return latest;
     await browser.storage.local.set({ [key]: sites });
     return null;
+  });
+}
+
+export async function removeExpiredBlocks(now = Date.now()) {
+  return navigator.locks.request('tabloom-blocklist', async () => {
+    const latest = await loadBlocklist();
+    const active = activeBlockedSites(latest, now);
+    if (active.length !== latest.length) await browser.storage.local.set({ [key]: active });
+    return active;
   });
 }
 

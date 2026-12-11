@@ -104,4 +104,6 @@ form.resumeContext { display: grid; gap: 6px; }
 .blocklist ul { margin-top: 8px; }
 .blocklist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .blocklist li span { overflow-wrap: anywhere; min-width: 0; }
+.blocklist li strong, .blocklist li small { display: block; }
 .blocklist li button { padding: 4px 7px; }
+.blocklist select { padding: 8px 10px; border: 1px solid light-dark(#d8dfd8, #3a483e); border-radius: 8px; background: light-dark(white, #202923); color: inherit; }
