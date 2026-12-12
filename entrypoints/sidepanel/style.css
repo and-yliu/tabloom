@@ -81,18 +81,6 @@ form.resumeContext { display: grid; gap: 6px; }
 .resumeContext :is(textarea, select):focus-visible { outline: 2px solid #27804d; outline-offset: 2px; }
 .resumeContext textarea { resize: vertical; }
 .resumeContext .actions { margin-top: 2px; }
-.fullWorkspacePage { max-width: 1360px; padding: clamp(18px, 4vw, 48px); }
-.fullWorkspacePage h1 { font-size: 26px; }
-.fullWorkspacePage .workspaceCards { display: grid; gap: 12px; align-items: start; }
-.fullWorkspacePage .workspaceCards > article { margin: 0; min-width: 0; }
-.fullWorkspacePage .savedWorkspaces > .heading { margin-bottom: 12px; }
-.fullWorkspacePage .windowTools { min-width: 0; }
-@media (min-width: 760px) {
-  .fullWorkspacePage .workspaceLayout { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: 24px; align-items: start; }
-}
-@media (min-width: 1120px) {
-  .fullWorkspacePage .workspaceCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 .savedTabActions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px; }
 .savedTabActions select { margin-top: 0; }

@@ -3,7 +3,17 @@ export type SavedTab = { title: string; url: string };
 export type LiveTab = SavedTab & { id: number; windowId: number; groupId: number };
 export type LiveWindow = { tabs: LiveTab[]; groups: { id: number; name: string }[] };
 export type ResumeContext = { note?: string; startingUrl?: string };
-export type Workspace = ResumeContext & { id: string; name: string; tabs: SavedTab[]; updatedAt: number };
+export type WorkspaceAppearance = {
+  color?: 'sage' | 'lavender' | 'blue' | 'amber';
+  icon?: 'circle' | 'square' | 'diamond' | 'star';
+};
+export type Workspace = ResumeContext & {
+  id: string;
+  name: string;
+  tabs: SavedTab[];
+  updatedAt: number;
+  appearance?: WorkspaceAppearance;
+};
 const key = 'workspaces.v1';
 export const safeUrl = (url: string) => /^https?:\/\//i.test(url);
 type BrowserTab = Browser.tabs.Tab;
@@ -23,10 +33,19 @@ export function subscribeToWorkspaces(onChange: (items: Workspace[]) => void) {
 export function openWorkspacePage() {
   return browser.tabs.create({ url: browser.runtime.getURL('/workspace.html') });
 }
+
+function workspaceSnapshot(items: Workspace[]) {
+  return JSON.stringify(items, (_key, value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    const fields = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(fields).sort().map(key => [key, fields[key]]));
+  });
+}
+
 export async function save(items: Workspace[], previous: Workspace[]): Promise<Workspace[] | null> {
   return navigator.locks.request('tabloom-workspaces', async () => {
     const latest = await load();
-    if (JSON.stringify(latest) !== JSON.stringify(previous)) return latest;
+    if (workspaceSnapshot(latest) !== workspaceSnapshot(previous)) return latest;
     await browser.storage.local.set({ [key]: items });
     return null;
   });

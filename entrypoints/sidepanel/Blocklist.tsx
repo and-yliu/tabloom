@@ -8,7 +8,7 @@ function localDateTimeValue(date: Date) {
   return local.toISOString().slice(0, 16);
 }
 
-export default function Blocklist() {
+export default function Blocklist({ standalone = false }: { standalone?: boolean }) {
   const [sites, setSites] = useState<BlockedSite[]>([]);
   const [value, setValue] = useState('');
   const [duration, setDuration] = useState<ExpiryChoice>('day');
@@ -51,8 +51,7 @@ export default function Blocklist() {
     return true;
   }
 
-  return <details className="blocklist">
-    <summary>Blocked websites <span className="muted">{sites.length}</span></summary>
+  const content = <>
     <p className="muted">Block a domain and all of its subdomains on this device.</p>
     <form onSubmit={event => {
       event.preventDefault();
@@ -96,5 +95,9 @@ export default function Blocklist() {
       <button type="button" disabled={busy} onClick={() => void commit(sites.filter(item => item !== site))}>Allow</button>
     </li>)}</ul>}
     <p className="muted" role="status">{message}</p>
+  </>;
+  return standalone ? <div className="blocklist">{content}</div> : <details className="blocklist">
+    <summary>Blocked websites <span className="muted">{sites.length}</span></summary>
+    {content}
   </details>;
 }

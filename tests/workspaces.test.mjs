@@ -12,7 +12,7 @@ const chrome = {
   },
 };
 globalThis.chrome = chrome;
-const { closeDuplicateTabs, planDuplicateClose, restore, subscribeToCurrentTabs, subscribeToWorkspaces, withoutSavedTab } = await import('../services/workspaces.ts');
+const { closeDuplicateTabs, planDuplicateClose, restore, save, subscribeToCurrentTabs, subscribeToWorkspaces, withoutSavedTab } = await import('../services/workspaces.ts');
 
 async function readWindow() {
   let unsubscribe;
@@ -24,6 +24,33 @@ async function readWindow() {
     unsubscribe?.();
   }
 }
+
+test('storage field order does not cause a conflict, but a changed workspace does', async () => {
+  const key = 'workspaces.v1';
+  const tab = { url: 'https://example.com/', title: 'Example' };
+  const original = { id: 'one', name: 'One', tabs: [tab], updatedAt: 1, appearance: { icon: 'diamond', color: 'blue' } };
+  let stored = [{ appearance: { color: 'blue', icon: 'diamond' }, updatedAt: 1, tabs: [{ title: tab.title, url: tab.url }], name: 'One', id: 'one' }];
+  const next = [{ ...original, name: 'Renamed' }];
+  const previousStorage = chrome.storage;
+  const locks = Object.getOwnPropertyDescriptor(navigator, 'locks');
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_name, operation) => operation() } });
+  chrome.storage = {
+    local: {
+      get: async () => ({ [key]: stored }),
+      set: async values => { stored = values[key]; },
+    },
+  };
+  try {
+    assert.equal(await save(next, [original]), null);
+    assert.deepEqual(stored, next);
+    assert.deepEqual(await save([original], [original]), next);
+    assert.deepEqual(stored, next);
+  } finally {
+    chrome.storage = previousStorage;
+    if (locks) Object.defineProperty(navigator, 'locks', locks);
+    else delete navigator.locks;
+  }
+});
 
 test('live tabs load and grouped tabs stay savable without chrome.tabGroups', async () => {
   const window = await readWindow();
