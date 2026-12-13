@@ -25,3 +25,10 @@ test('exact URL substrings continue to work for older workspaces', () => {
   assert.equal(searchWorkspaces([travel, work], '?year=2026')[0].workspace, work);
   assert.deepEqual(searchWorkspaces([travel, work], 'mountain equipment'), []);
 });
+
+test('search scopes distinguish workspace notes from saved tab matches', () => {
+  assert.deepEqual(searchWorkspaces([work, travel], 'hotel', 'workspaces').map(result => result.workspace.id), ['travel']);
+  assert.deepEqual(searchWorkspaces([work, travel], 'hotel', 'tabs'), []);
+  assert.deepEqual(searchWorkspaces([travel, work], 'flight prices', 'workspaces'), []);
+  assert.deepEqual(searchWorkspaces([travel, work], 'flight prices', 'tabs')[0].tabs, [travel.tabs[1]]);
+});

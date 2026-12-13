@@ -13,6 +13,10 @@ import ContextActions, { contextPosition, type ContextPosition } from '../worksp
 import ResizeHandle from '../workspace/ResizeHandle';
 import TabIcon from '../workspace/TabIcon';
 import LibraryView from '../workspace/LibraryView';
+import ActionMenu from '../workspace/ActionMenu';
+import CollectionOverview from '../workspace/CollectionOverview';
+import NavigationIcon from '../workspace/NavigationIcon';
+import SearchPalette from '../workspace/SearchPalette';
 import WorkspaceAppearanceControls, { WorkspaceMarker } from '../workspace/WorkspaceAppearance';
 import { inspectorLimits, loadWorkspaceView, saveWorkspaceView, sidebarLimits, type TabOrder } from '../workspace/preferences';
 
@@ -38,8 +42,8 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   const draggedTab = useRef<TabLocation | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [reviewTabs, setReviewTabs] = useState<SavedTab[] | null>(null);
-  const [destination, setDestination] = useState<{ kind: 'window' | 'blocked' | 'settings' | 'all' | 'recent' } | { kind: 'workspace'; id: string } | null>(null);
-  const [inspector, setInspector] = useState(true);
+  const [destination, setDestination] = useState<{ kind: 'window' | 'blocked' | 'settings' | 'all' | 'recent' | 'collections' } | { kind: 'workspace'; id: string } | null>(null);
+  const [inspector, setInspector] = useState(false);
   const [view, setView] = useState(loadWorkspaceView);
   const { gridView, sidebarWidth, inspectorWidth, tabOrder, theme } = view;
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -57,7 +61,13 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   useEffect(() => {
     if (!fullPage) return;
     function search(event: KeyboardEvent) {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      if (event.defaultPrevented || event.isComposing) return;
+      const inEditor = event.target instanceof HTMLElement &&
+        (event.target.isContentEditable || !!event.target.closest('input, select, textarea'));
+      const modified = event.metaKey || event.ctrlKey || event.altKey;
+      const commandK = !event.altKey && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+      const slash = !inEditor && !modified && event.key === '/' && !searchDialog.current?.open;
+      if (!commandK && !slash) return;
       event.preventDefault();
       if (!searchDialog.current?.open) searchDialog.current?.showModal();
     }
@@ -276,17 +286,16 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
 
   const results = useMemo(() => searchWorkspaces(items, query), [items, query]);
   const searching = !!query.trim();
-  const selected = destination?.kind === 'workspace'
-    ? items.find(item => item.id === destination.id)
-    : destination === null ? items[0] : undefined;
+  const selected = destination?.kind === 'workspace' ? items.find(item => item.id === destination.id) : undefined;
   const visible = fullPage ? selected ? [{ workspace: selected, tabs: selected.tabs }] : [] : results;
-  const showWindow = !selected && (destination === null || destination.kind === 'window' || destination.kind === 'workspace');
+  const showCollections = destination === null || destination.kind === 'collections' || (destination.kind === 'workspace' && !selected);
+  const showWindow = destination?.kind === 'window';
 
   useLayoutEffect(() => {
     const indicator = selectionIndicator.current;
     const nav = desktopNav.current;
     const active = nav?.querySelector<HTMLElement>('button[aria-current="page"]');
-    if (!indicator || !nav || !active || !sidebarOpen) return;
+    if (!indicator || !nav || !active) return;
 
     function update() {
       if (!indicator || !active) return;
@@ -344,6 +353,11 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     }
   }
 
+  function showWorkspace(workspace: Workspace, index?: number) {
+    navigate({ kind: 'workspace', id: workspace.id });
+    if (index !== undefined) inspectTab({ workspaceId: workspace.id, index, tab: workspace.tabs[index] });
+  }
+
   function copyUrl(url: string) {
     void run(async () => {
       await navigator.clipboard.writeText(url);
@@ -353,7 +367,6 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
 
   const contextWorkspace = items.find(item => item.id === contextTarget?.workspaceId);
   const menuTab = contextTarget?.tab;
-  const commandSearch = query.trim().toLowerCase();
   const commands = [
     { label: 'Create workspace', icon: '+', run: startNewWorkspace, disabled: !ready || busy },
     {
@@ -363,10 +376,11 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
       disabled: !ready || busy || !tabs.length,
     },
     { label: 'Open Current window', icon: '▣', run: () => navigate({ kind: 'window' }) },
+    { label: 'Browse workspaces', icon: '▦', run: () => navigate({ kind: 'collections' }) },
     { label: 'Open All tabs', icon: '▦', run: () => navigate({ kind: 'all' }) },
     { label: 'Open Recent workspaces', icon: '◷', run: () => navigate({ kind: 'recent' }) },
     { label: 'Open Settings', icon: '⚙', run: () => navigate({ kind: 'settings' }) },
-  ].filter(command => commandSearch.split(/\s+/).every(word => command.label.toLowerCase().includes(word)));
+  ];
 
   const searchInput = <input className="search" type="search" aria-label="Search workspaces and tabs"
     placeholder="Search workspaces, tabs, or notes…" value={query} onChange={event => setQuery(event.target.value)} />;
@@ -397,20 +411,24 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     style={fullPage ? { '--sidebar-width': `${sidebarWidth}px`, '--inspector-width': `${inspectorWidth}px` } as CSSProperties : undefined}>
   <header>
     <div className="brand"><span className="logo">✳</span><div><h1>Tabloom</h1><p>{fullPage ? 'Your browsing, thoughtfully arranged.' : 'A little space for everything.'}</p></div></div>
-    {fullPage ? <button aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-expanded={sidebarOpen}
-      title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} onClick={() => setSidebarOpen(value => !value)}>☰</button> :
+    {fullPage ? <button className="sidebarToggle" aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} aria-expanded={sidebarOpen} aria-controls="workspace-navigation"
+      title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setSidebarOpen(value => !value)}><NavigationIcon name="sidebar" /></button> :
       <button type="button" onClick={() => void run(async () => { await openWorkspacePage(); })}>Open full page ↗</button>}
   </header>
   {fullPage ? <>
-    <button className="desktopSearch" onClick={() => searchDialog.current?.showModal()}>Search <kbd>⌘ K</kbd></button>
+    <button className="desktopSearch" aria-label="Search Tabloom" title="Search Tabloom (/ or ⌘K)" onClick={() => searchDialog.current?.showModal()}>
+      <NavigationIcon name="search" /><span>Search</span><kbd>/</kbd>
+    </button>
     <nav ref={desktopNav} className="desktopNav" id="workspace-navigation" aria-label="Tabloom">
       <span ref={selectionIndicator} className="desktopNavIndicator" aria-hidden="true" />
-      <button aria-current={showWindow ? 'page' : undefined} onClick={() => navigate({ kind: 'window' })}>▣ <span>Current window</span><small>{tabs.length}</small></button>
-      <button aria-current={destination?.kind === 'blocked' ? 'page' : undefined} onClick={() => navigate({ kind: 'blocked' })}>⊘ <span>Blocked websites</span></button>
-      <button aria-current={destination?.kind === 'all' ? 'page' : undefined} onClick={() => navigate({ kind: 'all' })}>▦ <span>All tabs</span></button>
-      <button aria-current={destination?.kind === 'recent' ? 'page' : undefined} onClick={() => navigate({ kind: 'recent' })}>◷ <span>Recent</span></button>
-      <div className="navHeading"><span>Workspaces</span><button aria-label="New workspace" title="Save this window as a workspace" onClick={startNewWorkspace}>+</button></div>
+      <button aria-label="Overview" title="Overview" aria-current={showCollections ? 'page' : undefined} onClick={() => navigate({ kind: 'collections' })}><NavigationIcon name="overview" /><span className="navLabel">Overview</span></button>
+      <button aria-label="Current window" title="Current window" aria-current={showWindow ? 'page' : undefined} onClick={() => navigate({ kind: 'window' })}><NavigationIcon name="window" /><span className="navLabel">Current window</span><small>{tabs.length}</small></button>
+      <button aria-label="Blocked websites" title="Blocked websites" aria-current={destination?.kind === 'blocked' ? 'page' : undefined} onClick={() => navigate({ kind: 'blocked' })}><NavigationIcon name="blocked" /><span className="navLabel">Blocked websites</span></button>
+      <button aria-label="All tabs" title="All tabs" aria-current={destination?.kind === 'all' ? 'page' : undefined} onClick={() => navigate({ kind: 'all' })}><NavigationIcon name="tabs" /><span className="navLabel">All tabs</span></button>
+      <button aria-label="Recent" title="Recent" aria-current={destination?.kind === 'recent' ? 'page' : undefined} onClick={() => navigate({ kind: 'recent' })}><NavigationIcon name="recent" /><span className="navLabel">Recent</span></button>
+      <div className="navHeading"><span className="navLabel">Workspaces</span><button aria-label="New workspace" title="New workspace" onClick={startNewWorkspace}><NavigationIcon name="add" /></button></div>
       {items.map(item => <button key={item.id} aria-current={selected === item ? 'page' : undefined}
+        aria-label={item.name} title={item.name}
         aria-haspopup="menu"
         className={dropTarget === item.id ? 'navDrop' : undefined}
         onClick={() => navigate({ kind: 'workspace', id: item.id })}
@@ -429,64 +447,26 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
           endDrag();
           if (location) moveTab(location, item.id);
         }}>
-        <WorkspaceMarker workspace={item} /><span>{item.name}</span><small>{item.tabs.length}</small>
+        <WorkspaceMarker workspace={item} railLabel /><span className="navLabel">{item.name}</span><small>{item.tabs.length}</small>
       </button>)}
-      <button className="desktopSettingsLink" aria-current={destination?.kind === 'settings' ? 'page' : undefined}
-        onClick={() => navigate({ kind: 'settings' })}>⚙ <span>Settings</span></button>
+      <button className="desktopSettingsLink" aria-label="Settings" title="Settings" aria-current={destination?.kind === 'settings' ? 'page' : undefined}
+        onClick={() => navigate({ kind: 'settings' })}><NavigationIcon name="settings" /><span className="navLabel">Settings</span></button>
     </nav>
     {sidebarOpen && <ResizeHandle label="Resize sidebar" controls="workspace-navigation" edge="right"
       width={sidebarWidth} {...sidebarLimits} onResize={width => setView(value => ({ ...value, sidebarWidth: width }))} />}
-    <dialog ref={searchDialog} className="searchPalette" aria-label="Search Tabloom"
-      onClose={() => setQuery('')}
-      onKeyDown={event => {
-        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return;
-        const input = event.currentTarget.querySelector<HTMLInputElement>('input[type="search"]');
-        const results = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.paletteResults :is(button:not(:disabled), a)'));
-        if (!results.length) return;
-        if (event.key === 'Enter') {
-          if (event.nativeEvent.isComposing) return;
-          const activeResult = results.find(result => result === event.target);
-          const result = activeResult ?? (event.target === input && query.trim() ? results[0] : undefined);
-          if (!result) return;
-          event.preventDefault();
-          result.click();
-          return;
-        }
-        const current = results.findIndex(result => result === event.target);
-        if (event.target !== input && current === -1) return;
-        event.preventDefault();
-        if (event.key === 'ArrowDown') {
-          results[(current + 1) % results.length].focus();
-        } else if (current === 0) {
-          input?.focus();
-        } else {
-          results[current < 0 ? results.length - 1 : current - 1].focus();
-        }
-      }}>
-      <div className="heading">{searchInput}<button onClick={() => searchDialog.current?.close()}>Close</button></div>
-      <div className="paletteResults">
-        {results.map(({ workspace, tabs: matches }) => <div key={workspace.id}>
-          <button onClick={() => { navigate({ kind: 'workspace', id: workspace.id }); searchDialog.current?.close(); }}>{workspace.name}</button>
-          {searching && matches.filter(tab => safeUrl(tab.url)).map((tab, index) =>
-            <a key={index} href={tab.url} target="_blank" rel="noreferrer">{tab.title}</a>)}
-        </div>)}
-        {commands.length > 0 && <div className="paletteCommands">
-          <h2>Quick actions</h2>
-          {commands.map(command => <button key={command.label} disabled={command.disabled} onClick={() => {
-            searchDialog.current?.close();
-            command.run();
-          }}><span aria-hidden="true">{command.icon}</span>{command.label}</button>)}
-        </div>}
-        {!results.length && !commands.length && <p className="muted">{ready ? 'No matching workspaces, tabs, or actions.' : 'Loading…'}</p>}
-      </div>
-    </dialog>
+    <SearchPalette dialog={searchDialog} workspaces={items} tabs={tabs} commands={commands} query={query} ready={ready}
+      onQuery={setQuery} onWorkspace={showWorkspace} onTab={tab => void run(() => focusTab(tab))} />
   </> : searchInput}
   <div className="workspaceLayout">
+  {fullPage && showCollections && <CollectionOverview items={items} ready={ready} tabs={tabs} busy={busy}
+    onOpen={showWorkspace} onCreate={startNewWorkspace}
+    onSaveTab={(tab, workspace) => void run(async () => {
+      const latest = (await currentTabs()).find(candidate => candidate.id === tab.id && candidate.url === tab.url);
+      if (!latest) throw new Error('That tab changed. Choose it again from Open tabs.');
+      await saveTabsToWorkspace([latest], workspace.name, workspace.id, true);
+    })} />}
   {fullPage && (destination?.kind === 'all' || destination?.kind === 'recent') &&
-    <LibraryView kind={destination.kind} workspaces={items} ready={ready} onShowWorkspace={(workspace, index) => {
-      navigate({ kind: 'workspace', id: workspace.id });
-      if (index !== undefined) inspectTab({ workspaceId: workspace.id, index, tab: workspace.tabs[index] });
-    }} />}
+    <LibraryView kind={destination.kind} workspaces={items} ready={ready} onShowWorkspace={showWorkspace} />}
   {fullPage && destination?.kind === 'settings' && <section className="desktopUtility">
     <div className="workspaceToolbar heading"><h2>Settings</h2></div>
     <fieldset className="desktopThemeOptions">
@@ -520,7 +500,10 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   <section className="savedWorkspaces" hidden={fullPage && !selected}>
   {fullPage ? <div className="heading workspaceToolbar"><h2>{selected?.name}</h2>
     <div className="desktopViewControls">
-      <button aria-pressed={gridView} onClick={() => setView(value => ({ ...value, gridView: !value.gridView }))}>Grid</button>
+      <div className="viewMode" role="group" aria-label="Saved tabs layout">
+        <button aria-pressed={!gridView} onClick={() => setView(value => ({ ...value, gridView: false }))}>List</button>
+        <button aria-pressed={gridView} onClick={() => setView(value => ({ ...value, gridView: true }))}>Grid</button>
+      </div>
       <button aria-pressed={inspector} onClick={() => setInspector(value => !value)}>Details</button>
     </div>
   </div> : <><div className="heading"><h2>Workspaces</h2><span className="muted">{items.length}</span></div>
@@ -585,11 +568,10 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
         <div className="desktopInspectorActions">
         {safeUrl(detail.tab.url) && <a href={detail.tab.url} target="_blank" rel="noreferrer">Open tab ↗</a>}
         <button disabled={busy} onClick={() => copyUrl(detail.tab.url)}>Copy URL</button>
-        {items.length > 1 && <select aria-label="Move selected tab to workspace" value="" disabled={busy}
-          onChange={event => moveTab(detail, event.currentTarget.value)}>
-          <option value="" disabled>Move to workspace…</option>
-          {items.filter(item => item.id !== w.id).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>}
+        {items.length > 1 && <ActionMenu label="Move selected tab to workspace" disabled={busy}
+          actions={items.filter(item => item.id !== w.id).map(item => ({ label: item.name, run: () => moveTab(detail, item.id) }))}>
+          Move to workspace…
+        </ActionMenu>}
         <button className="destructive" disabled={busy} onClick={() => removeTab(detail)}>Remove</button>
         </div>
       </section>}
@@ -604,17 +586,20 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     </aside> : <WorkspaceContext workspace={w} busy={busy} onSave={(expected, next) => saveContext(w, expected, next)} />}
     <div className="actions">{!fullPage && <button className="primary" disabled={busy || !w.tabs.length} onClick={() => resumeWorkspace(w)}>Resume ↗</button>}
       {fullPage && <button disabled={busy || !tabs.length} onClick={() => saveWindowTo(w)}>Save window tabs</button>}
-      {fullPage && <select aria-label="Sort saved tabs" value={tabOrder}
-        onChange={event => {
-          const order = event.currentTarget.value as TabOrder;
-          setView(value => ({ ...value, tabOrder: order }));
-        }}>
-        <option value="saved">Sort · Saved order</option>
-        <option value="title">Sort · Title</option>
-        <option value="domain">Sort · Domain</option>
-      </select>}
-      <button disabled={busy} onClick={() => startRename(w)}>Rename</button>
-      <button disabled={busy} onClick={() => void deleteWorkspace(w)}>Delete</button>
+      {fullPage ? <>
+        <ActionMenu label="Sort saved tabs" actions={([
+          ['saved', 'Saved order'], ['title', 'Title'], ['domain', 'Domain'],
+        ] satisfies [TabOrder, string][]).map(([order, label]) => ({
+          label, checked: tabOrder === order, run: () => setView(value => ({ ...value, tabOrder: order })),
+        }))}>Sort ▾</ActionMenu>
+        <ActionMenu label="Workspace actions" disabled={busy} actions={[
+          { label: 'Rename workspace', run: () => startRename(w) },
+          { label: 'Delete workspace', destructive: true, run: () => { void deleteWorkspace(w); } },
+        ]}>⋯</ActionMenu>
+      </> : <>
+        <button disabled={busy} onClick={() => startRename(w)}>Rename</button>
+        <button disabled={busy} onClick={() => void deleteWorkspace(w)}>Delete</button>
+      </>}
     </div>
     {fullPage && editing === w.id && nameForm}
     {fullPage && !w.tabs.length && <p className="desktopEmpty muted">No saved tabs. Add tabs from Current window.</p>}

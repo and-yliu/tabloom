@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type MouseEvent } from 'react';
 
 export type ContextPosition = { x: number; y: number; trigger: HTMLElement };
-type Action = { label: string; run: () => void; disabled?: boolean; destructive?: boolean };
+export type ContextAction = { label: string; run: () => void; disabled?: boolean; destructive?: boolean; checked?: boolean };
 
 export function contextPosition(event: MouseEvent<HTMLElement>): ContextPosition {
   event.preventDefault();
@@ -18,7 +18,7 @@ export function contextPosition(event: MouseEvent<HTMLElement>): ContextPosition
 export default function ContextActions({ position, label, actions, onDismiss }: {
   position: ContextPosition;
   label: string;
-  actions: Action[];
+  actions: ContextAction[];
   onDismiss: () => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
@@ -30,7 +30,8 @@ export default function ContextActions({ position, label, actions, onDismiss }: 
     const { width, height } = element.getBoundingClientRect();
     element.style.left = `${Math.max(8, Math.min(position.x, innerWidth - width - 8))}px`;
     element.style.top = `${Math.max(8, Math.min(position.y, innerHeight - height - 8))}px`;
-    (element.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? element).focus();
+    const selected = element.querySelector<HTMLButtonElement>('button[aria-checked="true"]:not(:disabled)');
+    (selected ?? element.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? element).focus();
   }, [position]);
 
   function close() {
@@ -57,9 +58,10 @@ export default function ContextActions({ position, label, actions, onDismiss }: 
         event.key === 'ArrowDown' ? (index + 1) % buttons.length : index <= 0 ? last : index - 1;
       buttons[next].focus();
     }}>
-    {actions.map(action => <button key={action.label} role="menuitem" type="button" disabled={action.disabled}
+    {actions.map((action, index) => <button key={index} role={action.checked === undefined ? 'menuitem' : 'menuitemradio'}
+      type="button" disabled={action.disabled} aria-checked={action.checked}
       data-destructive={action.destructive || undefined} onClick={() => { close(); action.run(); }}>
-      {action.label}
+      <span>{action.label}</span>{action.checked && <span aria-hidden="true">✓</span>}
     </button>)}
   </div>;
 }

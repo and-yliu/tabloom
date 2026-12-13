@@ -44,14 +44,14 @@ function matchScore(query: string, terms: string[], text: string) {
   return score >= Math.max(1, terms.length * 0.6) ? score : 0;
 }
 
-export function searchWorkspaces(workspaces: Workspace[], query: string): { workspace: Workspace; tabs: SavedTab[] }[] {
+export function searchWorkspaces(workspaces: Workspace[], query: string, scope: 'all' | 'workspaces' | 'tabs' = 'all'): { workspace: Workspace; tabs: SavedTab[] }[] {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return workspaces.map(workspace => ({ workspace, tabs: workspace.tabs }));
 
   const terms = [...new Set(tokens(normalized))];
   return workspaces.flatMap(workspace => {
-    const contextScore = matchScore(normalized, terms, `${workspace.name} ${workspace.note ?? ''}`);
-    const matchedTabs = workspace.tabs.flatMap(tab => {
+    const contextScore = scope === 'tabs' ? 0 : matchScore(normalized, terms, `${workspace.name} ${workspace.note ?? ''}`);
+    const matchedTabs = scope === 'workspaces' ? [] : workspace.tabs.flatMap(tab => {
       const score = matchScore(normalized, terms, `${tab.title} ${tab.url}`);
       return score ? [{ tab, score }] : [];
     });
