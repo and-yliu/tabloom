@@ -64,7 +64,11 @@ export async function loadBlocklist(): Promise<BlockedSite[]> {
 export async function saveBlocklist(sites: BlockedSite[], previous: BlockedSite[]) {
   return navigator.locks.request('tabloom-blocklist', async () => {
     const latest = await loadBlocklist();
-    if (JSON.stringify(latest) !== JSON.stringify(previous)) return latest;
+    // Storage can return the same fields in a different key order.
+    const unchanged = latest.length === previous.length && latest.every((site, index) =>
+      site.hostname === previous[index]?.hostname && site.expiresAt === previous[index]?.expiresAt
+    );
+    if (!unchanged) return latest;
     await browser.storage.local.set({ [key]: sites });
     return null;
   });

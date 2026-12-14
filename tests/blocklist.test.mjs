@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 globalThis.chrome = { storage: { local: {}, onChanged: { addListener() {}, removeListener() {} } } };
-const { activeBlockedSites, expiryFromDuration, expiryFromLocalDateTime, isBlockedUrl, normalizeHostname } = await import('../services/blocklist.ts');
+const { activeBlockedSites, expiryFromDuration, expiryFromLocalDateTime, isBlockedUrl, normalizeHostname, saveBlocklist, loadBlocklist } = await import('../services/blocklist.ts');
 
 test('normalizes domains and full website URLs', () => {
   assert.equal(normalizeHostname(' Example.COM. '), 'example.com');
@@ -40,4 +40,25 @@ test('custom expiry accepts a future local date and rejects past or invalid valu
   assert.equal(expiryFromLocalDateTime(future, now), new Date(future).getTime());
   assert.throws(() => expiryFromLocalDateTime('2026-12-10T11:59', now), /future/);
   assert.throws(() => expiryFromLocalDateTime('', now), /valid expiry/);
+});
+
+test('consecutive saves tolerate reordered storage keys but reject a changed expiry', async () => {
+  const storage = chrome.storage.local;
+  let saved = [];
+  storage.get = async key => ({ [key]: saved });
+  storage.set = async values => {
+    saved = Object.values(values)[0].map(site => ({ expiresAt: site.expiresAt, hostname: site.hostname }));
+  };
+  navigator.locks ??= { request: (_, run) => run() };
+
+  const first = [{ hostname: 'first.example', expiresAt: expiryFromDuration('day') }];
+  const both = [...first, { hostname: 'second.example', expiresAt: expiryFromDuration('hour') }];
+  assert.equal(await saveBlocklist(first, []), null);
+  assert.equal(await saveBlocklist(both, first), null);
+  assert.deepEqual(await loadBlocklist(), both);
+
+  const updated = [{ ...first[0], expiresAt: expiryFromDuration('week') }, both[1]];
+  assert.equal(await saveBlocklist(updated, both), null);
+  assert.deepEqual(await saveBlocklist(first, both), updated);
+  assert.deepEqual(await loadBlocklist(), updated);
 });

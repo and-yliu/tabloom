@@ -95,3 +95,57 @@ form.resumeContext { display: grid; gap: 6px; }
 .blocklist li strong, .blocklist li small { display: block; }
 .blocklist li button { padding: 4px 7px; }
 .blocklist select { padding: 8px 10px; border: 1px solid light-dark(#d8dfd8, #3a483e); border-radius: 8px; background: light-dark(white, #202923); color: inherit; }
+.blocklist label { display: grid; min-width: 0; gap: 6px; font-weight: 550; }
+.blocklist label:first-child { flex: 1 1 170px; }
+.blocklist label :is(input, select) { width: 100%; min-width: 0; font-weight: 400; }
+.blocklist [role="status"]:empty { margin: 0; }
+.blocklist [role="status"]:not(:empty) { margin-top: 12px; color: inherit; }
+.blocklist li small { white-space: normal; }
+
+.blocklist .blockDuration { flex: 1 1 185px; }
+.blockDuration select { cursor: pointer; }
+.blockDuration select:hover { border-color: light-dark(#689578, #78a88a); }
+.blockDuration select:focus-visible {
+  outline: 2px solid light-dark(#276749, #98cea8);
+  outline-offset: 2px;
+}
+
+/* Keep the system menu in browsers without customizable selects. */
+@supports (appearance: base-select) {
+  .blockDuration select,
+  .blockDuration select::picker(select) { appearance: base-select; }
+  .blockDuration select { align-items: center; gap: 10px; padding-inline: 12px 15px; }
+  .blockDuration select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-top: -3px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    opacity: .7;
+  }
+  .blockDuration select::picker(select) {
+    margin-block: 5px;
+    padding: 4px;
+    background: var(--surface, light-dark(white, #202923));
+    color: inherit;
+    border: 1px solid var(--line, light-dark(#d8dfd8, #3a483e));
+    border-radius: 10px;
+    box-shadow: 0 6px 20px #0002;
+  }
+  .blockDuration option {
+    padding: 8px 10px;
+    gap: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .blockDuration option:checked {
+    background: light-dark(#e5f0e7, #304339);
+    color: light-dark(#20583f, #ade5c4);
+    font-weight: 600;
+  }
+  .blockDuration option:is(:hover, :focus-visible) { background: light-dark(#edf0ed, #38443d); }
+  .blockDuration option:focus-visible { outline: 2px solid light-dark(#39704f, #98cea8); outline-offset: -2px; }
+  .blockDuration option::checkmark { order: 1; margin-inline-start: auto; }
+}

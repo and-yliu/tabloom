@@ -42,7 +42,9 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   const draggedTab = useRef<TabLocation | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [reviewTabs, setReviewTabs] = useState<SavedTab[] | null>(null);
-  const [destination, setDestination] = useState<{ kind: 'window' | 'blocked' | 'settings' | 'all' | 'recent' | 'collections' } | { kind: 'workspace'; id: string } | null>(null);
+  const [destination, setDestination] = useState<{ kind: 'window' | 'blocked' | 'settings' | 'all' | 'recent' | 'collections' } | { kind: 'workspace'; id: string } | null>(
+    fullPage && window.location.hash === '#blocked' ? { kind: 'blocked' } : null,
+  );
   const [inspector, setInspector] = useState(false);
   const [view, setView] = useState(loadWorkspaceView);
   const { gridView, sidebarWidth, inspectorWidth, tabOrder, theme } = view;
@@ -310,6 +312,12 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     observer.observe(active);
     return () => observer.disconnect();
   }, [destination, items, selected, sidebarOpen, tabs.length]);
+
+  useEffect(() => {
+    if (fullPage && destination?.kind !== 'blocked' && window.location.hash === '#blocked') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }, [fullPage, destination]);
 
   function navigate(next: typeof destination) {
     setDestination(next);

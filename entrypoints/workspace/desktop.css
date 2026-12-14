@@ -473,3 +473,40 @@
   .fullWorkspacePage .workspaceCards > article,
   .fullWorkspacePage :is(.desktopInspector, .searchPalette[open], .desktopContextActions:popover-open, .desktopNotice) { animation: none; }
 }
+
+.fullWorkspacePage .desktopUtility .blocklist {
+  max-width: 760px;
+  margin: 32px auto;
+}
+.desktopUtility .blocklist :is(.blockEditor, ul, .noBlocks) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 2px 4px #00000005;
+}
+.desktopUtility .blockEditor { padding: 20px; }
+.desktopUtility .blocklist h3 { font-size: 16px; font-weight: 650; letter-spacing: -.3px; }
+.desktopUtility .blocklist :is(.muted, small, .noBlocks p) { color: light-dark(#586359, #b4bdb5); }
+.desktopUtility .blockEditor form { margin-top: 20px; align-items: end; gap: 12px; }
+.desktopUtility .blockEditor label { flex: 1 1 150px; font-size: 12px; }
+.desktopUtility .blockEditor label:first-child { flex: 2 1 200px; }
+.desktopUtility .blockEditor .blockDuration { flex-basis: 185px; }
+.desktopUtility .blockEditor form :is(input, select, button) { height: 40px; font-size: 13px; }
+.fullWorkspacePage .blockEditor .primary { background: #276749; padding-inline: 22px; font-weight: 600; }
+.fullWorkspacePage .blockEditor .primary:hover:enabled { background: #195038; }
+.blockCount { margin: 30px 0 12px; display: flex; align-items: center; gap: 8px; }
+.blockCount span, .desktopUtility .blocklist svg {
+  color: light-dark(#276749, #a0daba);
+  background: light-dark(#e5f0e7, #304339);
+  border-radius: 20px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.desktopUtility .blocklist svg { width: 36px; height: 36px; padding: 8px; }
+.noBlocks { display: grid; justify-items: center; padding: 36px 16px; text-align: center; }
+.noBlocks strong { margin-top: 12px; font-size: 14px; }
+.desktopUtility .blocklist li { padding: 16px 20px; gap: 12px; border-color: var(--line); }
+.desktopUtility .blocklist li:first-child { border: 0; }
+.desktopUtility .blocklist li span { flex: 1; }
+.desktopUtility .blocklist li strong { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.desktopUtility .blocklist li button { padding: 7px 14px; }
