@@ -9,6 +9,8 @@ Save the current window's HTTP(S) tabs, search saved workspaces, rename/delete w
 
 To move a saved tab, expand its workspace and choose a destination under **Move to workspace…**, or drag the tab onto another workspace card. Moves update the saved sessions on this device.
 
+In the full-page view, open **Recent** and choose **Allow history access** to search Chrome history. Recent shows up to 200 matching web pages by last visit, grouped by day. Select a page to open it in a new tab. Tabloom keeps no separate history and disables this view in Incognito.
+
 ## Organize a window
 
 Open **Find and save open tabs** to search titles and URLs, jump to a tab, or select tabs across different searches. Save the selection to a new or existing workspace. **Skip duplicate URLs** excludes URLs already in the destination and repeated copies within the selection. Select **Save Chrome group** to capture an existing group's web tabs and use its name by default. The live group stays open.

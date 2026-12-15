@@ -12,6 +12,7 @@ import Blocklist from './Blocklist';
 import ContextActions, { contextPosition, type ContextPosition } from '../workspace/ContextActions';
 import ResizeHandle from '../workspace/ResizeHandle';
 import TabIcon from '../workspace/TabIcon';
+import RecentTabs from '../workspace/RecentTabs';
 import LibraryView from '../workspace/LibraryView';
 import ActionMenu from '../workspace/ActionMenu';
 import CollectionOverview from '../workspace/CollectionOverview';
@@ -386,7 +387,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     { label: 'Open Current window', icon: '▣', run: () => navigate({ kind: 'window' }) },
     { label: 'Browse workspaces', icon: '▦', run: () => navigate({ kind: 'collections' }) },
     { label: 'Open All tabs', icon: '▦', run: () => navigate({ kind: 'all' }) },
-    { label: 'Open Recent workspaces', icon: '◷', run: () => navigate({ kind: 'recent' }) },
+    { label: 'Open Recent tab history', icon: '◷', run: () => navigate({ kind: 'recent' }) },
     { label: 'Open Settings', icon: '⚙', run: () => navigate({ kind: 'settings' }) },
   ];
 
@@ -473,8 +474,9 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
       if (!latest) throw new Error('That tab changed. Choose it again from Open tabs.');
       await saveTabsToWorkspace([latest], workspace.name, workspace.id, true);
     })} />}
-  {fullPage && (destination?.kind === 'all' || destination?.kind === 'recent') &&
-    <LibraryView kind={destination.kind} workspaces={items} ready={ready} onShowWorkspace={showWorkspace} />}
+  {fullPage && destination?.kind === 'recent' && <RecentTabs />}
+  {fullPage && destination?.kind === 'all' &&
+    <LibraryView workspaces={items} ready={ready} onShowWorkspace={showWorkspace} />}
   {fullPage && destination?.kind === 'settings' && <section className="desktopUtility">
     <div className="workspaceToolbar heading"><h2>Settings</h2></div>
     <fieldset className="desktopThemeOptions">
