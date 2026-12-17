@@ -25,6 +25,18 @@ Grouping and naming use local text similarity and domain matches. Summaries use 
 
 Open **Blocked websites**, add a domain such as `example.com`, and choose whether to block it for a preset duration, until an exact local date and time, or until you allow it. Tabloom replaces visits to that domain or any of its subdomains with a local blocked-page notice and removes timed blocks automatically. The list stays in `chrome.storage.local`; Tabloom does not send browsing data anywhere.
 
+## Set up breaks
+
+In the side panel or full-page **Settings**, use **Break length** to set a duration of 1–30 minutes. Use the + and − buttons or type a whole number and press Enter. The default is one minute. Changes apply to future breaks and leave the current countdown and next scheduled time unchanged.
+
+Set **Break schedule** to **Every hour** or **Every 2 hours**. The schedule starts when you enable it and works with the panel closed. By default, a reminder appears on web pages for one minute. Start a break, select **Skip**, or let the reminder disappear. Select **Off** to stop scheduling breaks.
+
+Check **Start breaks automatically** to skip the prompt. Once a break starts, a shared countdown covers open and newly opened web pages across windows for the full duration. You can’t dismiss it early. Tabs stay open and become interactive again automatically. Your blocklist stays in effect.
+
+You can also start a break anytime from the side panel or full-page **Settings**. This restarts the interval. Tabloom skips intervals missed by a minute or more during sleep or a browser restart.
+
+Tabloom stores the schedule locally and uses Chrome’s `scripting` permission to show reminders and countdowns. Chrome’s internal pages, the Chrome Web Store, and sites where you’ve withheld extension access are exempt. If you’re updating an unpacked install, reload Tabloom at `chrome://extensions` after building.
+
 ## Pick up where you left off
 
 Choose **Open full page** from the side panel for a wider workspace view. Both views use the same local workspace data. Add resume context to a workspace to capture a short **Where I left off** note and optionally choose a starting tab. **Resume** restores the saved pages in order in a new window and activates the chosen tab there.

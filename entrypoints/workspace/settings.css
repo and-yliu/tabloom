@@ -1,0 +1,88 @@
+.settingsPage { container-type: inline-size; }
+.settingsContent {
+  max-width: 684px;
+  margin: clamp(24px, 5vh, 52px) auto;
+  display: grid;
+  gap: 32px;
+  font-size: 14px;
+}
+.settingsHeading, .settingsHeading h3 { display: flex; align-items: center; gap: 9px; }
+.settingsHeading { justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; }
+.settingsHeading h3 { font-weight: 650; font-size: 17px; letter-spacing: -.4px; }
+.settingsHeading h3 svg { width: 21px; height: 21px; color: var(--accent); }
+.settingsHeading .breakButton:enabled {
+  padding: 8px 14px;
+  color: #fff;
+  background: #2f6b49;
+  border-color: transparent;
+  font-weight: 600;
+}
+.settingsHeading .breakButton:enabled:hover { background: #25593c; }
+.workspaceBreaks .breakSettings { padding: 0 22px; box-shadow: 0 2px 4px #00000004; }
+.workspaceBreaks .breakRow { padding: 19px 0; gap: 24px; }
+.workspaceBreaks .breakRow + .breakRow { border-top: 1px solid var(--line); }
+.workspaceBreaks .breakRow strong { font-size: 14px; letter-spacing: -.15px; }
+.workspaceBreaks .breakRow p { text-wrap: pretty; }
+.intervalChoices { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 9px; background: var(--row-bg); }
+.intervalChoices label, .themeOptions label { position: relative; cursor: pointer; }
+.intervalChoices label input, .themeOptions label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.intervalChoices label span { display: block; padding: 6px 12px; font-size: 12px; font-weight: 500; border-radius: 7px; }
+.intervalChoices label:hover span { background: var(--surface-hover); }
+.intervalChoices label:has(:checked) span {
+  background: light-dark(#fff, #464d49);
+  box-shadow: 0 1px 4px #0002, 0 0 0 1px #00000006;
+  color: light-dark(#225b3a, #d5f6df);
+  font-weight: 600;
+}
+.themeOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.themeOptions label {
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--line);
+  padding: 9px 9px 11px;
+  border-radius: 13px;
+  background: var(--surface);
+}
+.themeOptions label:hover { border-color: var(--secondary); }
+.themeOptions label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.themeOptions label:has(:focus-visible), .intervalChoices label:has(:focus-visible) span {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.themePreview {
+  display: grid;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+.themePreview svg { grid-area: 1 / 1; width: 100%; }
+.themePreview [data-preview="light"] {
+  --app-bg: #fcfcfd;
+  --sidebar: #eeeef1;
+  --accent: #39704f;
+  --text: #20231f;
+  --secondary: #6c736b;
+}
+.themePreview [data-preview="dark"] {
+  --app-bg: #191b1a;
+  --sidebar: #292c2a;
+  --accent: #83c797;
+  --text: #f0f2ed;
+  --secondary: #a6aea5;
+}
+.themePreview svg + svg { clip-path: polygon(55% 0, 100% 0, 100% 100%, 45% 100%); }
+.themeName { display: flex; align-items: center; justify-content: space-between; margin: 0 4px; font-size: 13px; font-weight: 550; }
+.themeName svg { border-radius: 50%; color: white; padding: 2px; background: #37744e; stroke-width: 3; }
+@container (max-width: 510px) {
+  .workspaceBreaks .breakSettings { padding-inline: 15px; }
+  .workspaceBreaks .breakRow { padding-block: 15px; gap: 10px; }
+  .workspaceBreaks .breakRow:not(.automaticRow) { flex-direction: column; align-items: start; }
+  .intervalChoices { width: 100%; }
+  .intervalChoices label { flex: 1 0 auto; text-align: center; }
+  .intervalChoices label span { padding: 6px 4px; }
+  .themeOptions { gap: 8px; }
+  .themeOptions label { padding: 6px; gap: 6px; }
+  .themeName { margin: 0; font-size: 12px; }
+  .themeName svg { width: 15px; height: 15px; }
+}

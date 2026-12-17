@@ -9,6 +9,10 @@ import OrganizeReview from './OrganizeReview';
 import WorkspaceSuggestions from './WorkspaceSuggestions';
 import SavedTabRow from './SavedTabRow';
 import Blocklist from './Blocklist';
+import BreakSettings from './BreakSettings';
+import { loadBreakMinutes, subscribeToBreakMinutes } from '../../services/break';
+import { useBreakValue } from './useBreakValue';
+import Settings from '../workspace/Settings';
 import ContextActions, { contextPosition, type ContextPosition } from '../workspace/ContextActions';
 import ResizeHandle from '../workspace/ResizeHandle';
 import TabIcon from '../workspace/TabIcon';
@@ -38,6 +42,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   const [name,setName] = useState(''); const [query,setQuery] = useState('');
   const [editing,setEditing] = useState<string|null>(null);
   const [message,setMessage] = useState(''); const [ready,setReady] = useState(false); const [busy,setBusy] = useState(false);
+  const breakMinutes = useBreakValue(loadBreakMinutes, subscribeToBreakMinutes, setMessage);
   const [expanded,setExpanded] = useState<string[]>([]);
   const running = useRef(false);
   const draggedTab = useRef<TabLocation | null>(null);
@@ -477,17 +482,8 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   {fullPage && destination?.kind === 'recent' && <RecentTabs />}
   {fullPage && destination?.kind === 'all' &&
     <LibraryView workspaces={items} ready={ready} onShowWorkspace={showWorkspace} />}
-  {fullPage && destination?.kind === 'settings' && <section className="desktopUtility">
-    <div className="workspaceToolbar heading"><h2>Settings</h2></div>
-    <fieldset className="desktopThemeOptions">
-      <legend>Appearance</legend>
-      {(['system', 'light', 'dark'] as const).map(choice => <label key={choice}>
-        <input type="radio" name="workspace-theme" value={choice} checked={theme === choice}
-          onChange={() => setView(value => ({ ...value, theme: choice }))} />
-        <span>{choice === 'system' ? 'System' : choice === 'light' ? 'Light' : 'Dark'}</span>
-      </label>)}
-    </fieldset>
-  </section>}
+  {fullPage && destination?.kind === 'settings' && <Settings theme={theme} minutes={breakMinutes}
+    onThemeChange={theme => setView(value => ({ ...value, theme }))} onError={setMessage} />}
   {fullPage && destination?.kind === 'blocked' && <section className="desktopUtility">
     <div className="workspaceToolbar heading"><h2>Blocked websites</h2></div>
     <Blocklist standalone />
@@ -498,6 +494,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     <button disabled={!ready || busy || !!reviewTabs} onClick={startReview}>Organize current window</button>
     <button disabled={busy} onClick={closeDuplicates}>Close duplicate tabs</button>
   </div>
+  {!fullPage && <BreakSettings panel minutes={breakMinutes} onError={setMessage} />}
   {!fullPage && <Blocklist />}
   {(!fullPage || showWindow) && nameForm}
   <LiveTabs window={liveWindow} workspaces={items} disabled={!ready || busy}

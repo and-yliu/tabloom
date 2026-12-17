@@ -42,6 +42,103 @@ article.dropTarget { outline: 2px solid #27804d; }
   outline-offset: 2px;
 }
 .currentWindowHeading { flex-wrap: wrap; }
+.breakButton, .breakActions { display: inline-flex; align-items: center; gap: 7px; }
+.breakButton { font-variant-numeric: tabular-nums; }
+.breakActions .breakButton svg { width: 16px; height: 16px; }
+.breakButton:disabled { opacity: 1; color: light-dark(#276749, #98cea8); }
+.breakSettings {
+  --edge: var(--line, light-dark(#dfe4dd, #3a483e));
+  --control: var(--surface, light-dark(white, #202923));
+  font-size: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.breakRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.breakRow strong { display: block; font-weight: 600; }
+.breakSettings p { font-size: 12px; line-height: 1.5; color: light-dark(#606b62, #adb9af); margin: 3px 0 0; }
+.breakLength {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  background: var(--control);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.breakLength label { display: flex; align-items: center; justify-content: center; gap: 4px; cursor: text; min-width: 64px; }
+.breakLength label span { font-size: 12px; color: light-dark(#59665c, #b6c2b9); }
+.breakLength label input {
+  appearance: textfield;
+  flex: none;
+  width: 2.5ch;
+  padding: 2px 0;
+  text-align: right;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+}
+.breakLength input::-webkit-inner-spin-button { appearance: none; }
+.breakLength input[aria-invalid="true"] { outline: 2px solid light-dark(#ad3833, #ff918b); }
+.breakSettings .breakLength button {
+  background: transparent;
+  height: 34px;
+  width: 34px;
+  border: 0;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0;
+  color: var(--accent, light-dark(#276749, #98cea8));
+}
+.breakSettings .breakLength button:enabled:hover { background: var(--selection, #76ab8d24); }
+.breakSettings .breakAutomatic {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 21px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: light-dark(#c6ccc9, #555d59);
+  cursor: pointer;
+}
+.breakAutomatic::before {
+  content: "";
+  display: block;
+  margin: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 100%;
+  background: white;
+  box-shadow: 0 1px 3px #0002;
+}
+.breakSettings .breakAutomatic:checked { background: var(--accent, #39754e); }
+.breakAutomatic:checked::before { transform: translateX(15px); }
+.automaticRow:has(:enabled) { cursor: pointer; }
+.breakAutomatic:disabled { opacity: .5; cursor: default; }
+.breakSettings :is(input, select, button):focus-visible { outline: 2px solid var(--accent, #27804d); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .breakAutomatic::before { transition: transform 140ms ease; }
+}
+.panelBreaks .breakSettings { margin-top: 12px; display: grid; gap: 10px; padding: 12px; border-radius: 10px; font-size: 12px; }
+.panelBreaks .breakRow, .panelBreaks .breakActions { flex-wrap: wrap; gap: 6px; }
+.panelBreaks .breakLength label { min-width: 56px; }
+.panelBreaks .breakLength button { width: 30px; height: 28px; }
+.breakInterval {
+  padding: 6px;
+  min-width: 118px;
+  color: inherit;
+  background: var(--control);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.panelBreaks .breakSettings p { margin: 0; }
+.panelBreaks .breakActions { padding-top: 10px; border-top: 1px solid var(--edge); }
+.panelBreaks .breakButton { flex: 1; justify-content: center; }
 
 .liveTabs { margin-top: 12px; }
 .liveTabs summary, .organizeReview summary { cursor: pointer; }

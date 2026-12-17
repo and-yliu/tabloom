@@ -1,9 +1,11 @@
-import { loadBlocklist, removeExpiredBlocks, subscribeToBlocklist, type BlockedSite } from '../services/blocklist';
+import { removeExpiredBlocks, subscribeToBlocklist, type BlockedSite } from '../services/blocklist';
+import { watchBreaks } from '../services/break';
 
 const expiryAlarm = 'tabloom-block-expiry';
 
 export default defineBackground(() => {
   void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);
+  watchBreaks();
 
   // Chrome shares the dynamic ruleset with Incognito. Only one worker should update it.
   if (browser.extension.inIncognitoContext) return;
