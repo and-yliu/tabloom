@@ -27,7 +27,7 @@ export default function CollectionOverview({ items, ready, tabs, busy, onOpen, o
     <div className="workspaceToolbar heading">
       <h2>Workspaces</h2>
       <div className="desktopViewControls">
-        <button type="button" aria-pressed={showTabs} onClick={() => setShowTabs(value => !value)}>Open tabs</button>
+        <button type="button" aria-pressed={showTabs} onClick={() => setShowTabs(value => !value)}>Quick save</button>
         <button className="primary" type="button" disabled={!ready || busy} onClick={onCreate}>+ New workspace</button>
       </div>
     </div>

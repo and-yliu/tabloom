@@ -14,14 +14,9 @@
 .fullWorkspacePage .brand{gap:10px;min-width:0}.fullWorkspacePage .logo{width:32px;height:32px;border-radius:9px;font-size:18px;background:#39704f;box-shadow:inset 0 0 0 1px #ffffff24,0 1px 2px #0002}
 .fullWorkspacePage h1{font-size:15px;letter-spacing:-.25px;margin:0}.fullWorkspacePage header p{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fullWorkspacePage .workspaceLayout{display:contents}
-.fullWorkspacePage .windowTools{grid-area:sidebar;min-width:0;overflow-y:auto;padding:10px 14px 18px;background:var(--sidebar);border-right:1px solid var(--line);scrollbar-width:thin}
-.fullWorkspacePage .windowTools>section{margin:0}.fullWorkspacePage .currentWindowHeading{justify-content:flex-start;margin:4px 7px}.fullWorkspacePage .currentWindowHeading:before{content:"◉";color:var(--accent);font-size:11px}.fullWorkspacePage .currentWindowHeading h2{font-size:12px}
-.fullWorkspacePage .windowTools>section>.muted{margin:2px 7px 10px;line-height:1.45}
 .fullWorkspacePage button,.fullWorkspacePage input,.fullWorkspacePage select,.fullWorkspacePage textarea{font:inherit;border-color:var(--line);border-radius:7px;background:var(--surface);transition:background-color 120ms,border-color 120ms,transform 100ms,box-shadow 120ms}
 .fullWorkspacePage button{padding:6px 9px;font-size:12px}.fullWorkspacePage button:hover{background:var(--surface-hover);border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}.fullWorkspacePage button:active:not(:disabled){transform:scale(.98)}
 .fullWorkspacePage .primary,.fullWorkspacePage .primary:hover{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 1px 2px #0002}
-.fullWorkspacePage .windowTools .actions{gap:6px}.fullWorkspacePage .windowTools .actions button:first-child{flex:1}
-.fullWorkspacePage .windowTools form:not(.resumeContext){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.fullWorkspacePage .windowTools form:not(.resumeContext)>button:last-child{grid-column:1/-1}
 .fullWorkspacePage .liveTabs,.fullWorkspacePage .workspaceSuggestions,.fullWorkspacePage .blocklist{border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 7px 0;margin-top:14px}
 .fullWorkspacePage summary{font-size:12px;list-style:none}.fullWorkspacePage summary::-webkit-details-marker{display:none}.fullWorkspacePage summary:after{content:"›";float:right;color:var(--secondary);transition:transform 150ms}.fullWorkspacePage details[open]>summary:after{transform:rotate(90deg)}
 .fullWorkspacePage .savedWorkspaces{grid-area:content;margin:0;min-width:0;overflow-y:auto;padding:0 28px 36px;scrollbar-width:thin}
@@ -161,7 +156,6 @@
 .fullWorkspacePage.sidebarCollapsed .navHeading button { display: grid; place-items: center; width: 42px; height: 38px; padding: 0; }
 .navHeading { display: flex; align-items: center; justify-content: space-between; margin: 18px 6px 4px; color: var(--secondary); font-size: 11px; font-weight: 650; }
 .fullWorkspacePage .navHeading button { background: transparent; border: 0; padding: 2px 7px; font-size: 16px; }
-.fullWorkspacePage .windowTools,
 .fullWorkspacePage .desktopUtility {
   grid-area: content;
   overflow: auto;
@@ -170,11 +164,6 @@
   border: 0;
   padding: 0 24px 32px;
 }
-.fullWorkspacePage .windowTools > section { max-width: 760px; }
-.fullWorkspacePage .currentWindowHeading { margin: 0 0 14px; border-bottom: 1px solid var(--line); height: 58px; }
-.fullWorkspacePage .currentWindowHeading h2 { font-size: 16px; }
-.fullWorkspacePage .windowTools form.workspaceNameForm { display: flex; }
-.fullWorkspacePage .windowTools > section > :is(.liveTabs, .workspaceSuggestions) { padding-inline: 0; }
 .fullWorkspacePage .desktopUtility .workspaceToolbar { margin-inline: -24px; padding-inline: 24px; }
 .fullWorkspacePage .desktopUtility .blocklist { border: 0; padding: 0; }
 .desktopLibrary > section { max-width: 780px; margin: 0 0 20px; }

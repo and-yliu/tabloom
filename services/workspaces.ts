@@ -18,7 +18,7 @@ const key = 'workspaces.v1';
 export const safeUrl = (url: string) => /^https?:\/\//i.test(url);
 type BrowserTab = Browser.tabs.Tab;
 type DuplicateTab = { id: number; url: string };
-type DuplicatePlan = { windowId: number; tabs: DuplicateTab[] };
+export type DuplicatePlan = { windowId: number | null; tabs: DuplicateTab[] };
 export async function load(): Promise<Workspace[]> { return (await browser.storage.local.get(key))[key] as Workspace[] ?? []; }
 
 export function subscribeToWorkspaces(onChange: (items: Workspace[]) => void) {
@@ -50,9 +50,9 @@ export async function save(items: Workspace[], previous: Workspace[]): Promise<W
     return null;
   });
 }
-export async function currentTabs(): Promise<LiveTab[]> {
+export async function currentTabs(allWindows = false): Promise<LiveTab[]> {
   if (!browser?.tabs?.query) throw new Error('Open Tabloom from the browser extension toolbar to access live tabs.');
-  const tabs = await browser.tabs.query({ currentWindow: true });
+  const tabs = await browser.tabs.query(allWindows ? {} : { currentWindow: true });
   return tabs.flatMap(({ id, title, url, windowId, groupId }) =>
     id !== undefined && url && safeUrl(url) ? [{ id, title: title || url, url, windowId, groupId }] : []);
 }
@@ -74,24 +74,34 @@ function duplicateTabs(tabs: BrowserTab[]): DuplicateTab[] {
   });
 }
 
-export async function planDuplicateClose(): Promise<DuplicatePlan | undefined> {
-  const tabs = await browser.tabs.query({ currentWindow: true });
-  const windowId = tabs[0]?.windowId;
+export async function planDuplicateClose(allWindows = false): Promise<DuplicatePlan | undefined> {
+  const tabs = await browser.tabs.query(allWindows ? {} : { currentWindow: true });
+  const windowId = allWindows ? null : tabs[0]?.windowId;
   if (windowId === undefined) return;
-  const duplicates = duplicateTabs(tabs.filter(tab => tab.windowId === windowId));
+  const duplicates = duplicateTabs(tabs.filter(tab => windowId === null || tab.windowId === windowId));
   if (duplicates.length) return { windowId, tabs: duplicates };
 }
 
 export async function closeDuplicateTabs(plan: DuplicatePlan) {
   await navigator.locks.request('tabloom-close-duplicates', async () => {
-    const tabs = await browser.tabs.query({ windowId: plan.windowId });
-    const latest = new Map(duplicateTabs(tabs.filter(tab => tab.windowId === plan.windowId))
+    const tabs = await browser.tabs.query(plan.windowId === null ? {} : { windowId: plan.windowId });
+    const latest = new Map(duplicateTabs(tabs.filter(tab => plan.windowId === null || tab.windowId === plan.windowId))
       .map(({ id, url }) => [id, url]));
     if (latest.size !== plan.tabs.length || plan.tabs.some(({ id, url }) => latest.get(id) !== url)) {
       throw new Error('The duplicate tabs changed. Check for duplicates again.');
     }
     await browser.tabs.remove(plan.tabs.map(tab => tab.id));
   });
+}
+
+export function checkedSelection(latest: LiveTab[], selected: LiveTab[], groupId?: number) {
+  const requested = new Map(selected.map(tab => [tab.id, tab.url]));
+  const matched = latest.filter(tab => requested.get(tab.id) === tab.url);
+  if (matched.length !== requested.size || (groupId !== undefined &&
+    latest.some(tab => (tab.groupId === groupId) !== requested.has(tab.id)))) {
+    throw new Error('The open tabs changed. Review your selection and try again.');
+  }
+  return matched;
 }
 
 export function tabSnapshot({ title, url }: SavedTab): SavedTab {
@@ -119,13 +129,13 @@ export async function focusTab(tab: LiveTab) {
   await browser.windows.update(tab.windowId, { focused: true });
 }
 
-async function currentWindow(): Promise<LiveWindow> {
-  const tabs = await currentTabs();
+async function liveWindow(allWindows: boolean): Promise<LiveWindow> {
+  const tabs = await currentTabs(allWindows);
   const groupIds = [...new Set(tabs.map(tab => tab.groupId).filter(id => id >= 0))];
   if (!groupIds.length) return { tabs, groups: [] };
 
   // Membership comes from the tabs; group names are available only with the group API.
-  const groups = await browser.tabGroups?.query?.({ windowId: tabs[0].windowId }).catch(() => []);
+  const groups = await browser.tabGroups?.query?.(allWindows ? {} : { windowId: tabs[0].windowId }).catch(() => []);
   const titles = new Map(groups?.map(group => [group.id, group.title?.trim()]));
   return {
     tabs,
@@ -152,13 +162,13 @@ export async function restore(workspace: Workspace) {
   }
 }
 
-export function subscribeToCurrentTabs(onWindow: (window: LiveWindow) => void, onError: (error: unknown) => void) {
+export function subscribeToCurrentTabs(onWindow: (window: LiveWindow) => void, onError: (error: unknown) => void, allWindows = false) {
   let active = true;
   let revision = 0;
 
   function refresh() {
     const request = ++revision;
-    void currentWindow().then(window => {
+    void liveWindow(allWindows).then(window => {
       if (active && request === revision) onWindow(window);
     }, error => {
       if (active && request === revision) onError(error);

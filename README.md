@@ -11,7 +11,15 @@ To move a saved tab, expand its workspace and choose a destination under **Move 
 
 In the full-page view, open **Recent** and choose **Allow history access** to search Chrome history. Recent shows up to 200 matching web pages by last visit, grouped by day. Select a page to open it in a new tab. Tabloom keeps no separate history and disables this view in Incognito.
 
-## Organize a window
+## Open tabs
+
+In the full-page view, choose **Open tabs** and switch between **This window** and **All windows**. Search titles or URLs, filter by **Unsaved** or **Duplicates**, and click a title to focus its tab. Workspace names indicate exact URL matches. **Auto-organize** reviews the visible results.
+
+Select individual tabs, a Chrome group, or all shown results to save to a new or existing workspace. Selections survive searches and filters. Switching back to **This window** drops selections from other windows. Use **Overview** to browse saved workspaces or **Quick save** to drag open tabs into them.
+
+Under **Duplicates**, review the proposed list before confirming closure. Tabloom protects active and pinned tabs and keeps at least one copy of each URL across the chosen scope.
+
+## Organize a window in the side panel
 
 Open **Find and save open tabs** to search titles and URLs, jump to a tab, or select tabs across different searches. Save the selection to a new or existing workspace. **Skip duplicate URLs** excludes URLs already in the destination and repeated copies within the selection. Select **Save Chrome group** to capture an existing group's web tabs and use its name by default. The live group stays open.
 

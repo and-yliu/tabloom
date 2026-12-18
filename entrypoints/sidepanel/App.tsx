@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { closeDuplicateTabs, currentTabs, focusTab, load, openWorkspacePage, planDuplicateClose, save, restore, subscribeToCurrentTabs, subscribeToWorkspaces, tabSnapshot, uniqueTabs, withoutSavedTab, type LiveWindow, type ResumeContext, type Workspace, type SavedTab } from '../../services/workspaces';
+import { checkedSelection, closeDuplicateTabs, currentTabs, focusTab, load, openWorkspacePage, planDuplicateClose, save, restore, subscribeToCurrentTabs, subscribeToWorkspaces, tabSnapshot, uniqueTabs, withoutSavedTab, type LiveWindow, type ResumeContext, type Workspace, type SavedTab } from '../../services/workspaces';
 import { searchWorkspaces } from '../../services/workspaceSearch';
 import { safeUrl } from '../../services/workspaces';
 import WorkspaceContext from './WorkspaceContext';
@@ -17,7 +17,7 @@ import ContextActions, { contextPosition, type ContextPosition } from '../worksp
 import ResizeHandle from '../workspace/ResizeHandle';
 import TabIcon from '../workspace/TabIcon';
 import RecentTabs from '../workspace/RecentTabs';
-import LibraryView from '../workspace/LibraryView';
+import OpenTabs from '../workspace/OpenTabs';
 import ActionMenu from '../workspace/ActionMenu';
 import CollectionOverview from '../workspace/CollectionOverview';
 import NavigationIcon from '../workspace/NavigationIcon';
@@ -48,7 +48,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   const draggedTab = useRef<TabLocation | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [reviewTabs, setReviewTabs] = useState<SavedTab[] | null>(null);
-  const [destination, setDestination] = useState<{ kind: 'window' | 'blocked' | 'settings' | 'all' | 'recent' | 'collections' } | { kind: 'workspace'; id: string } | null>(
+  const [destination, setDestination] = useState<{ kind: 'window' | 'blocked' | 'settings' | 'recent' | 'collections' } | { kind: 'create'; request: string } | { kind: 'workspace'; id: string } | null>(
     fullPage && window.location.hash === '#blocked' ? { kind: 'blocked' } : null,
   );
   const [inspector, setInspector] = useState(false);
@@ -153,17 +153,9 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     setMessage(`Saved ${toSave.length} ${toSave.length === 1 ? 'tab' : 'tabs'} to ${workspace.name}.`);
   }
 
-  function saveSelection(selection: LiveSelection) {
+  function saveSelection(selection: LiveSelection, allWindows = false) {
     return run(async () => {
-      const latest = await currentTabs();
-      const requested = new Map(selection.tabs.map(tab => [tab.id, tab.url]));
-      const matched = latest.filter(tab => requested.get(tab.id) === tab.url);
-      const groupChanged = selection.groupId !== undefined &&
-        latest.filter(tab => tab.groupId === selection.groupId).some(tab => requested.get(tab.id) !== tab.url);
-      if (groupChanged || matched.length !== requested.size ||
-          matched.some(tab => selection.groupId !== undefined && tab.groupId !== selection.groupId)) {
-        throw new Error('The open tabs changed. Review your selection and try again.');
-      }
+      const matched = checkedSelection(await currentTabs(allWindows), selection.tabs, selection.groupId);
       await saveTabsToWorkspace(matched, selection.name, selection.destinationId, selection.skipDuplicates);
     });
   }
@@ -297,7 +289,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   const selected = destination?.kind === 'workspace' ? items.find(item => item.id === destination.id) : undefined;
   const visible = fullPage ? selected ? [{ workspace: selected, tabs: selected.tabs }] : [] : results;
   const showCollections = destination === null || destination.kind === 'collections' || (destination.kind === 'workspace' && !selected);
-  const showWindow = destination?.kind === 'window';
+  const showWindow = destination?.kind === 'window' || destination?.kind === 'create';
 
   useLayoutEffect(() => {
     const indicator = selectionIndicator.current;
@@ -340,8 +332,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
   }
 
   function startNewWorkspace() {
-    navigate({ kind: 'window' });
-    requestAnimationFrame(() => nameInput.current?.focus());
+    navigate({ kind: 'create', request: crypto.randomUUID() });
   }
 
   function saveWindowTo(workspace: Workspace) {
@@ -389,9 +380,8 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
       run: selected ? () => saveWindowTo(selected) : startNewWorkspace,
       disabled: !ready || busy || !tabs.length,
     },
-    { label: 'Open Current window', icon: '▣', run: () => navigate({ kind: 'window' }) },
+    { label: 'Manage open tabs', icon: '▣', run: () => navigate({ kind: 'window' }) },
     { label: 'Browse workspaces', icon: '▦', run: () => navigate({ kind: 'collections' }) },
-    { label: 'Open All tabs', icon: '▦', run: () => navigate({ kind: 'all' }) },
     { label: 'Open Recent tab history', icon: '◷', run: () => navigate({ kind: 'recent' }) },
     { label: 'Open Settings', icon: '⚙', run: () => navigate({ kind: 'settings' }) },
   ];
@@ -436,10 +426,9 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
     <nav ref={desktopNav} className="desktopNav" id="workspace-navigation" aria-label="Tabloom">
       <span ref={selectionIndicator} className="desktopNavIndicator" aria-hidden="true" />
       <button aria-label="Overview" title="Overview" aria-current={showCollections ? 'page' : undefined} onClick={() => navigate({ kind: 'collections' })}><NavigationIcon name="overview" /><span className="navLabel">Overview</span></button>
-      <button aria-label="Current window" title="Current window" aria-current={showWindow ? 'page' : undefined} onClick={() => navigate({ kind: 'window' })}><NavigationIcon name="window" /><span className="navLabel">Current window</span><small>{tabs.length}</small></button>
-      <button aria-label="Blocked websites" title="Blocked websites" aria-current={destination?.kind === 'blocked' ? 'page' : undefined} onClick={() => navigate({ kind: 'blocked' })}><NavigationIcon name="blocked" /><span className="navLabel">Blocked websites</span></button>
-      <button aria-label="All tabs" title="All tabs" aria-current={destination?.kind === 'all' ? 'page' : undefined} onClick={() => navigate({ kind: 'all' })}><NavigationIcon name="tabs" /><span className="navLabel">All tabs</span></button>
+      <button aria-label="Open tabs" title="Open tabs" aria-current={showWindow ? 'page' : undefined} onClick={() => navigate({ kind: 'window' })}><NavigationIcon name="window" /><span className="navLabel">Open tabs</span></button>
       <button aria-label="Recent" title="Recent" aria-current={destination?.kind === 'recent' ? 'page' : undefined} onClick={() => navigate({ kind: 'recent' })}><NavigationIcon name="recent" /><span className="navLabel">Recent</span></button>
+      <button aria-label="Blocked websites" title="Blocked websites" aria-current={destination?.kind === 'blocked' ? 'page' : undefined} onClick={() => navigate({ kind: 'blocked' })}><NavigationIcon name="blocked" /><span className="navLabel">Blocked websites</span></button>
       <div className="navHeading"><span className="navLabel">Workspaces</span><button aria-label="New workspace" title="New workspace" onClick={startNewWorkspace}><NavigationIcon name="add" /></button></div>
       {items.map(item => <button key={item.id} aria-current={selected === item ? 'page' : undefined}
         aria-label={item.name} title={item.name}
@@ -480,30 +469,32 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
       await saveTabsToWorkspace([latest], workspace.name, workspace.id, true);
     })} />}
   {fullPage && destination?.kind === 'recent' && <RecentTabs />}
-  {fullPage && destination?.kind === 'all' &&
-    <LibraryView workspaces={items} ready={ready} onShowWorkspace={showWorkspace} />}
+  {fullPage && showWindow && <OpenTabs key={destination.kind === 'create' ? destination.request : 'window'} current={liveWindow} workspaces={items}
+    create={destination.kind === 'create'} emptyForm={nameForm} disabled={!ready || busy}
+    onSave={saveSelection} onSaveGroup={(tabs, name, id) => run(() => saveTabsToWorkspace(tabs, name, id, true))}
+    onAccept={acceptSuggestion} onMessage={setMessage} run={run} />}
   {fullPage && destination?.kind === 'settings' && <Settings theme={theme} minutes={breakMinutes}
     onThemeChange={theme => setView(value => ({ ...value, theme }))} onError={setMessage} />}
   {fullPage && destination?.kind === 'blocked' && <section className="desktopUtility">
     <div className="workspaceToolbar heading"><h2>Blocked websites</h2></div>
     <Blocklist standalone />
   </section>}
-  <div className="windowTools" hidden={fullPage && !showWindow}>
+  {!fullPage && <div className="windowTools">
   <section><div className="heading currentWindowHeading"><h2>Current window</h2></div><p className="muted">{tabs.length} web tabs · Save them as a workspace.</p>
   <div className="actions">
     <button disabled={!ready || busy || !!reviewTabs} onClick={startReview}>Organize current window</button>
     <button disabled={busy} onClick={closeDuplicates}>Close duplicate tabs</button>
   </div>
-  {!fullPage && <BreakSettings panel minutes={breakMinutes} onError={setMessage} />}
-  {!fullPage && <Blocklist />}
-  {(!fullPage || showWindow) && nameForm}
+  <BreakSettings panel minutes={breakMinutes} onError={setMessage} />
+  <Blocklist />
+  {nameForm}
   <LiveTabs window={liveWindow} workspaces={items} disabled={!ready || busy}
     onFocus={tab => void run(() => focusTab(tab))} onSave={saveSelection} />
   {ready && <WorkspaceSuggestions tabs={tabs} workspaces={items} busy={busy} onAccept={acceptSuggestion} />}
   </section>
   {reviewTabs && <OrganizeReview tabs={reviewTabs} workspaces={items} busy={busy}
     onSave={(selected, name, destinationId) => run(() => saveTabsToWorkspace(selected, name, destinationId, true))} onCancel={() => setReviewTabs(null)} />}
-  </div>
+  </div>}
   <section className="savedWorkspaces" hidden={fullPage && !selected}>
   {fullPage ? <div className="heading workspaceToolbar"><h2>{selected?.name}</h2>
     <div className="desktopViewControls">
@@ -609,7 +600,7 @@ export default function App({ fullPage = false }: { fullPage?: boolean }) {
       </>}
     </div>
     {fullPage && editing === w.id && nameForm}
-    {fullPage && !w.tabs.length && <p className="desktopEmpty muted">No saved tabs. Add tabs from Current window.</p>}
+    {fullPage && !w.tabs.length && <p className="desktopEmpty muted">No saved tabs. Add tabs from Open tabs.</p>}
     {(fullPage||expanded.includes(w.id)||searching)&&<ul className={fullPage && gridView ? 'desktopTabGrid' : undefined}>{rows.map(({ tab, index }) => {
       const location = { workspaceId: w.id, index, tab };
       return <SavedTabRow
