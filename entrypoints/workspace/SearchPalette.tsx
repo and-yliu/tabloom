@@ -1,7 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type Ref } from 'react';
 import { safeUrl, type LiveTab, type Workspace } from '../../services/workspaces';
 import { searchWorkspaces } from '../../services/workspaceSearch';
-import NavigationIcon from './NavigationIcon';
+import NavigationIcon from '../../components/NavigationIcon';
 
 const scopes = [
   { id: 'all', label: 'All' },

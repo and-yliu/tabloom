@@ -1,26 +1,9 @@
 import type { Workspace, WorkspaceAppearance } from '../../services/workspaces';
+import { colors, icons } from '../../components/WorkspaceMarker';
 import ActionMenu from './ActionMenu';
 
-const colors = ['sage', 'lavender', 'blue', 'amber'] as const;
-const icons = { circle: '●', square: '■', diamond: '◆', star: '✦' } as const;
 const iconOptions = ['circle', 'square', 'diamond', 'star'] as const;
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-
-function defaultColor(id: string) {
-  let hash = 0;
-  for (const character of id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-  return colors[hash % colors.length];
-}
-
-export function WorkspaceMarker({ workspace, railLabel }: { workspace: Workspace; railLabel?: boolean }) {
-  const { color = defaultColor(workspace.id), icon = 'circle' } = workspace.appearance ?? {};
-  return <span className="desktopWorkspaceMarker" data-color={color} aria-hidden="true">
-    <span className="workspaceGlyph">{icons[icon] ?? icons.circle}</span>
-    {railLabel && <span className="workspaceRailGlyph">
-      {workspace.appearance?.icon ? icons[icon] : Array.from(workspace.name.trim())[0]?.toLocaleUpperCase() || '●'}
-    </span>}
-  </span>;
-}
 
 export default function WorkspaceAppearanceControls({ workspace, busy, onChange }: {
   workspace: Workspace;

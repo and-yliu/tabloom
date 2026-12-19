@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { countDown } from '../../components/countdown';
-import { formatBreakTime, loadBreakEnd, startBreak, subscribeToBreak } from '../../services/break';
-import NavigationIcon from '../workspace/NavigationIcon';
+import { countDown } from './countdown';
+import { formatBreakTime, loadBreakEnd, startBreak, subscribeToBreak } from '../services/break';
+import NavigationIcon from './NavigationIcon';
 import { useBreakValue } from './useBreakValue';
 
 export default function BreakButton({ minutes, onError }: {

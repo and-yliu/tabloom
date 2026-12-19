@@ -4,11 +4,10 @@ import {
   closeDuplicateTabs, focusTab, planDuplicateClose, subscribeToCurrentTabs, tabSnapshot,
   type DuplicatePlan, type LiveTab, type LiveWindow, type SavedTab, type Workspace,
 } from '../../services/workspaces';
-import type { LiveSelection } from '../sidepanel/LiveTabs';
-import OrganizeReview from '../sidepanel/OrganizeReview';
-import WorkspaceSuggestions from '../sidepanel/WorkspaceSuggestions';
-import TabIcon from './TabIcon';
-import SelectionBar from './SelectionBar';
+import OrganizeReview from './OrganizeReview';
+import WorkspaceSuggestions from './WorkspaceSuggestions';
+import TabIcon from '../../components/TabIcon';
+import SelectionBar, { type LiveSelection } from './SelectionBar';
 
 type Props = {
   current: LiveWindow;

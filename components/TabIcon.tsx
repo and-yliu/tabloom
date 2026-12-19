@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cachedFaviconUrl } from '../../services/favicons';
+import { cachedFaviconUrl } from '../services/favicons';
 
 export default function TabIcon({ url, label, size = 32 }: { url: string; label: string; size?: 32 | 48 }) {
   const source = cachedFaviconUrl(url, size);

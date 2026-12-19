@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { openExtensions, recentTabs, requestHistory, watchHistoryAccess, type RecentTab } from '../../services/recentTabs';
-import TabIcon from './TabIcon';
+import TabIcon from '../../components/TabIcon';
 
 const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });

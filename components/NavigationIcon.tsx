@@ -11,6 +11,8 @@ const paths = {
   search: 'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M14.5 14.5 20 20',
   sidebar: 'M3 5h18v14H3z M9 5v14',
   add: 'M12 5v14 M5 12h14',
+  external: 'M6 18 18 6 M7 6h11v11',
+  chevron: 'M9 6l6 6-6 6',
 };
 
 export default function NavigationIcon({ name }: { name: keyof typeof paths }) {

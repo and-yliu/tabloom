@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import type { LiveTab, Workspace } from '../../services/workspaces';
-import type { LiveSelection } from '../sidepanel/LiveTabs';
+
+export type LiveSelection = {
+  tabs: LiveTab[];
+  groupId?: number;
+  destinationId: string;
+  name: string;
+  skipDuplicates: boolean;
+};
 
 type Props = {
   tabs: LiveTab[];

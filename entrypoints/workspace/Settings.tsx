@@ -1,5 +1,5 @@
-import BreakSettings from '../sidepanel/BreakSettings';
-import NavigationIcon from './NavigationIcon';
+import BreakSettings from './BreakSettings';
+import NavigationIcon from '../../components/NavigationIcon';
 import type { WorkspaceTheme } from './preferences';
 
 function ThemePreview({ scheme }: { scheme: 'light' | 'dark' }) {

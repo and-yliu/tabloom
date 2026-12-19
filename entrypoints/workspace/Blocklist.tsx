@@ -1,6 +1,6 @@
-import NavigationIcon from '../workspace/NavigationIcon';
 import { useEffect, useState } from 'react';
 import { expiryFromDuration, expiryFromLocalDateTime, loadBlocklist, normalizeHostname, saveBlocklist, subscribeToBlocklist, type BlockDuration, type BlockedSite } from '../../services/blocklist';
+import NavigationIcon from '../../components/NavigationIcon';
 
 type ExpiryChoice = BlockDuration | 'custom';
 
@@ -9,7 +9,7 @@ function localDateTimeValue(date: Date) {
   return local.toISOString().slice(0, 16);
 }
 
-export default function Blocklist({ standalone = false }: { standalone?: boolean }) {
+export default function Blocklist() {
   const [sites, setSites] = useState<BlockedSite[]>([]);
   const [value, setValue] = useState('');
   const [duration, setDuration] = useState<ExpiryChoice>('day');
@@ -52,9 +52,9 @@ export default function Blocklist({ standalone = false }: { standalone?: boolean
     return true;
   }
 
-  const content = <>
+  return <div className="blocklist">
     <div className="blockEditor">
-      {standalone && <h3>Block a website</h3>}
+      <h3>Block a website</h3>
       <p className="muted">Block a domain and all of its subdomains on this device.</p>
       <form onSubmit={event => {
         event.preventDefault();
@@ -72,10 +72,10 @@ export default function Blocklist({ standalone = false }: { standalone?: boolean
           setMessage(error instanceof Error ? error.message : String(error));
         }
       }}>
-        <label>{standalone && 'Website'}
+        <label>Website
           <input aria-label="Website to block" placeholder="example.com" value={value} onChange={event => setValue(event.currentTarget.value)} />
         </label>
-        <label className="blockDuration">{standalone && 'Duration'}
+        <label className="blockDuration">Duration
           <select aria-label="Block duration" value={duration} onChange={event => setDuration(event.currentTarget.value as ExpiryChoice)}>
             <option value="hour">For 1 hour</option>
             <option value="today">Rest of today</option>
@@ -85,34 +85,32 @@ export default function Blocklist({ standalone = false }: { standalone?: boolean
             <option value="never">Until I allow it</option>
           </select>
         </label>
-        {duration === 'custom' && <label>{standalone && 'Block until'}<input
+        {duration === 'custom' && <label>Block until
+          <input
             type="datetime-local"
             aria-label="Block until"
             min={localDateTimeValue(new Date())}
             value={customExpiry}
             onChange={event => setCustomExpiry(event.currentTarget.value)}
             required
-        /></label>}
+          />
+        </label>}
         <button className="primary" disabled={!ready || busy || !value.trim()}>Block</button>
       </form>
       <p className="muted" role="status">{message}</p>
     </div>
-    {standalone && ready && <h3 className="blockCount">Active blocks <span>{sites.length}</span></h3>}
-    {standalone && ready && !sites.length && <div className="noBlocks">
+    {ready && <h3 className="blockCount">Active blocks <span>{sites.length}</span></h3>}
+    {ready && !sites.length && <div className="noBlocks">
       <NavigationIcon name="blocked" />
       <strong>No websites blocked</strong>
       <p>Enter a domain above to start blocking it.</p>
     </div>}
     {sites.length > 0 && <ul>{sites.map(site => <li key={site.hostname}>
-      {standalone && <NavigationIcon name="blocked" />}
+      <NavigationIcon name="blocked" />
       <span><strong>{site.hostname}</strong><small>{site.expiresAt
         ? `Blocked until ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(site.expiresAt)}`
         : 'Blocked until you allow it'}</small></span>
       <button type="button" aria-label={`Allow ${site.hostname}`} disabled={busy} onClick={() => void commit(sites.filter(item => item !== site))}>Allow</button>
     </li>)}</ul>}
-  </>;
-  return standalone ? <div className="blocklist">{content}</div> : <details className="blocklist">
-    <summary>Blocked websites <span className="muted">{sites.length}</span></summary>
-    {content}
-  </details>;
+  </div>;
 }

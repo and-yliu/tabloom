@@ -30,8 +30,31 @@ export function subscribeToWorkspaces(onChange: (items: Workspace[]) => void) {
   return () => event?.removeListener(listener);
 }
 
-export function openWorkspacePage() {
-  return browser.tabs.create({ url: browser.runtime.getURL('/workspace.html') });
+export type WorkspacePage =
+  | { kind: 'collections' | 'window' | 'recent' | 'blocked' | 'settings' }
+  | { kind: 'workspace'; id: string };
+
+export function workspacePageHash(page: WorkspacePage) {
+  if (page.kind === 'workspace') return '#workspace/' + encodeURIComponent(page.id);
+  return page.kind === 'collections' ? '' : '#' + page.kind;
+}
+
+export function workspacePageFromHash(hash: string): WorkspacePage {
+  const kind = hash.slice(1);
+  if (kind === 'window' || kind === 'recent' || kind === 'blocked' || kind === 'settings') return { kind };
+  if (kind.startsWith('workspace/')) {
+    try {
+      const id = decodeURIComponent(kind.slice('workspace/'.length));
+      if (id) return { kind: 'workspace', id };
+    } catch {
+      // A malformed link can still open the overview.
+    }
+  }
+  return { kind: 'collections' };
+}
+
+export function openWorkspacePage(page: WorkspacePage = { kind: 'collections' }) {
+  return browser.tabs.create({ url: browser.runtime.getURL('/workspace.html') + workspacePageHash(page) });
 }
 
 function workspaceSnapshot(items: Workspace[]) {
