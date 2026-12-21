@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type MouseEvent } from 'react';
+import './contextActions.css';
 
 export type ContextPosition = { x: number; y: number; trigger: HTMLElement };
 export type ContextAction = { label: string; run: () => void; disabled?: boolean; destructive?: boolean; checked?: boolean };
@@ -40,7 +41,7 @@ export default function ContextActions({ position, label, actions, onDismiss }: 
     onDismiss();
   }
 
-  return <div ref={menu} className="desktopContextActions" popover="auto" role="menu" aria-label={label} tabIndex={-1}
+  return <div ref={menu} className="contextActions" popover="auto" role="menu" aria-label={label} tabIndex={-1}
     onToggle={event => { if (event.newState === 'closed') onDismiss(); }}
     onKeyDown={event => {
       if (event.key === 'Escape') {

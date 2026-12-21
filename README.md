@@ -8,13 +8,13 @@ Install Node.js 22+ and npm. From this directory run `npm install`, then `npm ru
 
 Choose **Save window** to save the current window’s web tabs. Name a new workspace, or pick an existing workspace and choose **Add tabs** to add only new URLs. Use **Manage tabs** to select individual tabs or organize a window on the full page.
 
-Search saved workspaces, tabs, and notes. Expand a workspace to read its note, open a saved page, or choose **Manage workspace** to edit it on the full page. **Resume** opens the whole workspace in a new window and keeps your current tabs open. You can also start a break from the bottom of the panel.
+Search saved workspaces, tabs, and notes. Expand a workspace to read its note, open a saved page, or choose **Manage workspace** to edit it on the full page. Select **Resume** and choose **Open as a group in this window** or **Open in a new window**. Both options keep your current tabs open. You can also start a break from the bottom of the panel.
 
 Both views share data in `chrome.storage.local`. Browser-internal pages are excluded. Restoring URLs does not restore unsaved form content or page state.
 
 ## Full page
 
-Choose **Open full page** to see **Overview**. Sort workspaces by recent updates, name, or tab count. Tabloom remembers your choice on this device. Restore a workspace directly from its card or use its **⋯** menu to rename or delete it.
+Choose **Open full page** to see **Overview**. Sort workspaces by recent updates, name, or tab count. Tabloom remembers your choice on this device. Use **Restore** on a card or inside a workspace to choose a tab group or a new window. You can also right-click the workspace in the sidebar for both options. Use the card’s **⋯** menu to rename or delete it.
 
 Open a workspace to manage saved tabs. Use a tab’s **⋯** menu to move it, or drag it onto another workspace in the navigation sidebar. These moves affect saved sessions only.
 
@@ -52,7 +52,9 @@ Tabloom stores the schedule locally and uses Chrome’s `scripting` permission t
 
 ## Pick up where you left off
 
-Open a workspace on the full page and choose **Details**. Review the local session summary or add resume context to capture a short **Where I left off** note and optionally choose a starting tab. **Resume** in the panel and **Restore** on the full page open the saved pages in order in a new window and activate the chosen tab there.
+Open a workspace on the full page and choose **Details**. Review the local session summary or add resume context to capture a short **Where I left off** note and optionally choose a starting tab. Both restore options open the saved pages in order and activate the chosen starting tab.
+
+Opening as a group creates a new Chrome tab group named after the workspace. Only newly opened tabs join the group, even if the same pages are already open or a group has the same name.
 
 Workspace search checks names, notes, saved titles, and URLs. It ranks literal matches and recognizes a small set of related English terms, such as **flight** and **airfare**. Search runs locally.
 
@@ -61,4 +63,4 @@ Workspace search checks names, notes, saved titles, and URLs. It ranks literal m
 
 In **Open tabs**, select tabs across different live searches and save them into an existing workspace. Save a native Chrome group and check its name and tabs. Open the organizer on a crowded window, review the examples, rename or reassign a tab, and save one proposal. Verify that the saved tabs survive a Chrome restart. In a saved workspace's domain, open a different page and try accepting and dismissing suggestions. Check the session recap after moving tabs. If using two panels, verify that saving from stale state surfaces a conflict and refreshes saved workspaces.
 
-Add resume context in the full-page view, verify it appears in the side panel, and search using different words from the saved title. Restart Chrome, check the note persists, then resume and confirm that the chosen tab is active in the new window.
+Add resume context in the full-page view, verify it appears in the side panel, and search using different words from the saved title. Restart Chrome, check the note persists, then try both restore options. Confirm the chosen tab is active in each case. Open the same workspace as a group twice and check that the two groups are separate and existing tabs stay in place.

@@ -1,6 +1,6 @@
 import type { Workspace, WorkspaceAppearance } from '../../services/workspaces';
 import { colors, icons } from '../../components/WorkspaceMarker';
-import ActionMenu from './ActionMenu';
+import ActionMenu from '../../components/ActionMenu';
 
 const iconOptions = ['circle', 'square', 'diamond', 'star'] as const;
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);

@@ -10,10 +10,11 @@ import {
   checkedSelection, currentTabs, focusTab, safeUrl, tabSnapshot, withoutSavedTab, workspacePageFromHash, workspacePageHash,
   type ResumeContext, type SavedTab, type Workspace, type WorkspacePage,
 } from '../../services/workspaces';
-import ActionMenu from './ActionMenu';
+import ActionMenu from '../../components/ActionMenu';
+import ContextActions, { contextPosition, type ContextPosition } from '../../components/ContextActions';
+import RestoreMenu, { restoreActions } from '../../components/RestoreMenu';
 import Blocklist from './Blocklist';
 import CollectionOverview from './CollectionOverview';
-import ContextActions, { contextPosition, type ContextPosition } from './ContextActions';
 import OpenTabs from './OpenTabs';
 import RecentTabs from './RecentTabs';
 import ResizeHandle from './ResizeHandle';
@@ -385,7 +386,7 @@ export default function App() {
                 <h3>{selected.name}</h3>
                 <p className="muted">{selected.tabs.length} {selected.tabs.length === 1 ? 'tab' : 'tabs'} · Updated {new Date(selected.updatedAt).toLocaleDateString()}</p>
               </div>
-              <button className="primary" disabled={busy || !selected.tabs.length} onClick={() => resumeWorkspace(selected)}>Restore ↗</button>
+              <RestoreMenu className="primary" workspace={selected} busy={busy} onRestore={resumeWorkspace} />
             </div>
             <div className="heading"><h3>Saved tabs</h3><span className="muted">{selected.tabs.length} {selected.tabs.length === 1 ? 'item' : 'items'}</span></div>
             {inspector && <aside className="desktopInspector" id="workspace-inspector">
@@ -467,7 +468,7 @@ export default function App() {
           { label: 'Show details', run: () => inspectTab(menuTab) },
           { label: 'Remove saved tab', destructive: true, disabled: busy, run: () => removeTab(menuTab) },
         ] : [
-          { label: 'Restore workspace', disabled: busy || !contextWorkspace.tabs.length, run: () => resumeWorkspace(contextWorkspace) },
+          ...restoreActions(contextWorkspace, busy, resumeWorkspace),
           { label: 'Rename workspace', disabled: busy, run: () => startRename(contextWorkspace) },
           { label: 'Delete workspace', destructive: true, disabled: busy, run: () => { void deleteWorkspace(contextWorkspace); } },
         ]} />}

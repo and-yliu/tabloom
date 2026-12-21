@@ -1,7 +1,7 @@
 import type { DragEvent, MouseEvent } from 'react';
 import { safeUrl, type SavedTab, type Workspace } from '../../services/workspaces';
 import TabIcon from '../../components/TabIcon';
-import ActionMenu from './ActionMenu';
+import ActionMenu from '../../components/ActionMenu';
 
 type Props = {
   tab: SavedTab;

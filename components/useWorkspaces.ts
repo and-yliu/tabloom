@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   currentTabs, load, restore, save, subscribeToCurrentTabs, subscribeToWorkspaces, tabSnapshot, uniqueTabs,
-  type LiveWindow, type SavedTab, type Workspace,
+  type LiveWindow, type RestoreTarget, type SavedTab, type Workspace,
 } from '../services/workspaces';
 
 export function useWorkspaces() {
@@ -89,10 +89,11 @@ export function useWorkspaces() {
     });
   }
 
-  function resumeWorkspace(workspace: Workspace) {
+  function resumeWorkspace(workspace: Workspace, target: RestoreTarget) {
     void run(async () => {
-      const result = await restore(workspace);
-      setMessage(result === 'opened' ? 'Opened in a new window.' : 'Opened in a new window. The starting tab could not be focused.');
+      const result = await restore(workspace, target);
+      const opened = target === 'group' ? 'Opened as a tab group in this window.' : 'Opened in a new window.';
+      setMessage(result === 'opened' ? opened : `${opened} The starting tab could not be focused.`);
     });
   }
 

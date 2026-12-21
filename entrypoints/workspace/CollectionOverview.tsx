@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { LiveTab, Workspace } from '../../services/workspaces';
-import ActionMenu from './ActionMenu';
+import ActionMenu from '../../components/ActionMenu';
+import RestoreMenu, { type RestoreWorkspace } from '../../components/RestoreMenu';
 import TabIcon from '../../components/TabIcon';
 import { WorkspaceMarker } from '../../components/WorkspaceMarker';
 import type { WorkspaceOrder } from './preferences';
@@ -16,7 +17,7 @@ type Props = {
   busy: boolean;
   onOpen: (workspace: Workspace, tabIndex?: number) => void;
   onCreate: () => void;
-  onRestore: (workspace: Workspace) => void;
+  onRestore: RestoreWorkspace;
   onRename: (workspace: Workspace) => void;
   onDelete: (workspace: Workspace) => void;
   onSaveTab: (tab: LiveTab, workspace: Workspace) => void;
@@ -124,8 +125,7 @@ function WorkspacePreview({ workspace, busy, onOpen, onRestore, onRename, onDele
     </button>}
     <div className="collectionActions">
       <small>Updated {new Date(workspace.updatedAt).toLocaleDateString()}</small>
-      <button type="button" aria-label={`Restore ${workspace.name} in a new window`} disabled={busy || !workspace.tabs.length}
-        onClick={() => onRestore(workspace)}>Restore ↗</button>
+      <RestoreMenu workspace={workspace} busy={busy} onRestore={onRestore} />
     </div>
   </>;
 }

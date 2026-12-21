@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { safeUrl, type SavedTab, type Workspace } from '../../services/workspaces';
 import NavigationIcon from '../../components/NavigationIcon';
+import RestoreMenu, { type RestoreWorkspace } from '../../components/RestoreMenu';
 import TabIcon from '../../components/TabIcon';
 import { WorkspaceMarker } from '../../components/WorkspaceMarker';
 
@@ -9,11 +10,11 @@ type Props = {
   tabs: SavedTab[];
   initiallyOpen: boolean;
   busy: boolean;
-  onResume: () => void;
+  onRestore: RestoreWorkspace;
   onManage: () => void;
 };
 
-export default function WorkspaceRow({ workspace, tabs, initiallyOpen, busy, onResume, onManage }: Props) {
+export default function WorkspaceRow({ workspace, tabs, initiallyOpen, busy, onRestore, onManage }: Props) {
   const [open, setOpen] = useState(initiallyOpen);
   const count = workspace.tabs.length;
   const start = workspace.startingUrl && workspace.tabs.find(tab => tab.url === workspace.startingUrl);
@@ -29,8 +30,7 @@ export default function WorkspaceRow({ workspace, tabs, initiallyOpen, busy, onR
         </span>
         <NavigationIcon name="chevron" />
       </button>
-      <button className="resume" disabled={busy || !count} aria-label={`Resume ${workspace.name} in a new window`}
-        title="Resume in a new window" onClick={onResume}>Resume</button>
+      <RestoreMenu className="resume" label="Resume" workspace={workspace} busy={busy} onRestore={onRestore} />
     </div>
     {open && <div className="preview">
       <button className="pageLink" disabled={busy} onClick={onManage}>

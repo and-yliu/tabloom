@@ -3,6 +3,7 @@ export type SavedTab = { title: string; url: string };
 export type LiveTab = SavedTab & { id: number; windowId: number; groupId: number };
 export type LiveWindow = { tabs: LiveTab[]; groups: { id: number; name: string }[] };
 export type ResumeContext = { note?: string; startingUrl?: string };
+export type RestoreTarget = 'group' | 'window';
 export type WorkspaceAppearance = {
   color?: 'sage' | 'lavender' | 'blue' | 'amber';
   icon?: 'circle' | 'square' | 'diamond' | 'star';
@@ -166,14 +167,49 @@ async function liveWindow(allWindows: boolean): Promise<LiveWindow> {
   };
 }
 
-export async function restore(workspace: Workspace) {
+const groupColors = { sage: 'green', lavender: 'purple', blue: 'blue', amber: 'yellow' } as const;
+
+async function openTabGroup(workspace: Workspace, urls: string[], startingIndex: number) {
+  if (!browser.tabs.group || !browser.tabGroups?.update) {
+    throw new Error('Tab groups are unavailable. Open the workspace in a new window instead.');
+  }
+  const { id: windowId } = await browser.windows.getCurrent();
+  if (windowId === undefined) throw new Error('Could not find the current window.');
+
+  // Create in saved order and keep the returned IDs, even for repeated URLs.
+  async function createTab(index: number) {
+    const tab = await browser.tabs.create({ windowId, url: urls[index], active: false }).catch(() => {
+      throw new Error(`Opened ${index} of ${urls.length} tabs. No group was created.`);
+    });
+    if (tab.id === undefined) throw new Error('Could not identify a new tab. Opened tabs were left ungrouped.');
+    return tab.id;
+  }
+  const tabIds: [number, ...number[]] = [await createTab(0)];
+  for (let index = 1; index < urls.length; index++) tabIds.push(await createTab(index));
+
+  const groupId = await browser.tabs.group({ tabIds, createProperties: { windowId } }).catch(() => {
+    throw new Error('The tabs opened in this window, but Chrome could not group them.');
+  });
+  const focused = await browser.tabs.update(tabIds[Math.max(0, startingIndex)], { active: true })
+    .then(() => true, () => false);
+  const color = workspace.appearance?.color;
+  await browser.tabGroups.update(groupId, {
+    title: workspace.name, ...(color && { color: groupColors[color] }),
+  }).catch(() => {
+    throw new Error('The tabs opened as a group, but Chrome could not set its name or color.');
+  });
+  return focused && (!workspace.startingUrl || startingIndex !== -1) ? 'opened' : 'start-unavailable';
+}
+
+export async function restore(workspace: Workspace, target: RestoreTarget = 'window') {
   const urls = workspace.tabs.map(t => t.url).filter(safeUrl);
   if (!urls.length) throw new Error('No restorable web pages.');
   const startingIndex = workspace.startingUrl ? urls.indexOf(workspace.startingUrl) : -1;
+  if (target === 'group') return openTabGroup(workspace, urls, startingIndex);
+
   const opened = await browser.windows.create({ url: urls, focused: true });
   if (startingIndex === -1) return workspace.startingUrl ? 'start-unavailable' : 'opened';
   if (opened?.id === undefined) return 'start-unavailable';
-
   try {
     const tabs = await browser.tabs.query({ windowId: opened.id });
     const startingTab = tabs.find(tab => tab.index === startingIndex);

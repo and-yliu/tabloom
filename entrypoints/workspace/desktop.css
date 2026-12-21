@@ -408,36 +408,8 @@
 .fullWorkspacePage .paletteCommands button { background: transparent; }
 .fullWorkspacePage .paletteCommands button:hover { background: var(--surface-hover); }
 .paletteCommands button span { display: inline-block; width: 22px; color: var(--accent); }
-.desktopContextActions {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  min-width: 170px;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100dvh - 16px);
-  overflow: auto;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 8px 24px #0003;
-}
-.fullWorkspacePage .desktopContextActions button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  border-color: transparent;
-  background: transparent;
-  text-align: left;
-}
-.fullWorkspacePage .desktopContextActions button:hover { background: var(--surface-hover); }
-.fullWorkspacePage .desktopContextActions button[data-destructive] { color: light-dark(#a03e3e, #ee8d86); }
-.desktopContextActions button > span:first-child { white-space: normal; overflow-wrap: anywhere; }
 .fullWorkspacePage .workspaceCards > article > .actions > button:last-of-type { margin-left: auto; color: inherit; }
-.desktopContextActions:popover-open { animation: desktop-pop-in 140ms ease-out; }
+.contextActions:popover-open { animation: desktop-pop-in 140ms ease-out; }
 .desktopNotice {
   position: fixed;
   right: 16px;
@@ -482,7 +454,7 @@
 @media (hover: none) { .fullWorkspacePage .savedTabActions { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .fullWorkspacePage .workspaceCards > article,
-  .fullWorkspacePage :is(.desktopInspector, .searchPalette[open], .desktopContextActions:popover-open, .desktopNotice) { animation: none; }
+  .fullWorkspacePage :is(.desktopInspector, .searchPalette[open], .contextActions:popover-open, .desktopNotice) { animation: none; }
 }
 
 .fullWorkspacePage .desktopUtility .blocklist {

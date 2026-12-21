@@ -1,0 +1,28 @@
+.contextActions {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 170px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text, inherit);
+  box-shadow: 0 8px 24px #0003;
+}
+.contextActions button[role] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+.contextActions button[role]:hover { background: var(--surface-hover, var(--hover)); }
+.contextActions button[role][data-destructive] { color: light-dark(#a03e3e, #ee8d86); }
+.contextActions button > span:first-child { white-space: normal; overflow-wrap: anywhere; }

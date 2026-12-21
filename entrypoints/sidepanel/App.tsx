@@ -54,7 +54,7 @@ export default function App() {
         !results.length ? <p className="empty" role="status">No matching workspaces or tabs.</p> :
         results.map(({ workspace, tabs }) => <WorkspaceRow key={`${workspace.id}-${searching}`}
           workspace={workspace} tabs={tabs} initiallyOpen={searching} busy={busy}
-          onResume={() => resumeWorkspace(workspace)}
+          onRestore={resumeWorkspace}
           onManage={() => openPage({ kind: 'workspace', id: workspace.id })} />)}
     </section>
 
@@ -68,7 +68,7 @@ export default function App() {
         <button className="settings" aria-label="Open settings" title="Break settings and appearance"
           disabled={busy} onClick={() => openPage({ kind: 'settings' })}><NavigationIcon name="settings" /></button>
       </div>
-      <p>Saved locally. Resume opens a new window.</p>
+      <p>Saved locally. Resume keeps existing tabs open.</p>
     </footer>
   </main>;
 }
