@@ -7,7 +7,7 @@ import { useWorkspaces } from '../../components/useWorkspaces';
 import { loadBreakMinutes, subscribeToBreakMinutes } from '../../services/break';
 import { summarizeSession } from '../../services/organize';
 import {
-  checkedSelection, currentTabs, focusTab, safeUrl, tabSnapshot, withoutSavedTab, workspacePageFromHash, workspacePageHash,
+  checkedSelection, currentTabs, focusTab, safeUrl, withoutSavedTab, workspacePageFromHash, workspacePageHash,
   type ResumeContext, type SavedTab, type Workspace, type WorkspacePage,
 } from '../../services/workspaces';
 import ActionMenu from '../../components/ActionMenu';
@@ -45,7 +45,7 @@ export default function App() {
   const { tabs } = liveWindow;
   const [name, setName] = useState('');
   const [query, setQuery] = useState('');
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Pick<Workspace, 'id' | 'name'> | null>(null);
   const breakMinutes = useBreakValue(loadBreakMinutes, subscribeToBreakMinutes, setMessage);
   const draggedTab = useRef<TabLocation | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
@@ -224,7 +224,7 @@ export default function App() {
 
   function startRename(workspace: Workspace) {
     if (workspace !== selected) showWorkspace(workspace);
-    setEditing(workspace.id);
+    setEditing({ id: workspace.id, name: workspace.name });
     setName(workspace.name);
     requestAnimationFrame(() => nameInput.current?.select());
   }
@@ -276,11 +276,14 @@ export default function App() {
     if (!ready || busy || !title) return;
     void run(async () => {
       if (editing) {
-        await commit(items.map(item => item.id === editing ? { ...item, name: title, updatedAt: Date.now() } : item));
+        if (items.find(item => item.id === editing.id)?.name !== editing.name) {
+          throw new Error('This workspace was renamed in another view. Cancel and reopen Rename to review it.');
+        }
+        await commit(items.map(item => item.id === editing.id ? { ...item, name: title, updatedAt: Date.now() } : item));
         setEditing(null);
       } else {
-        const latest = await currentTabs();
-        const workspace = { id: crypto.randomUUID(), name: title, tabs: latest.map(tabSnapshot), updatedAt: Date.now() };
+        // This form creates an empty workspace. Saving live tabs uses the selection bar.
+        const workspace = { id: crypto.randomUUID(), name: title, tabs: [], updatedAt: Date.now() };
         await commit([workspace, ...items]);
         setDestination({ kind: 'workspace', id: workspace.id });
       }
@@ -434,7 +437,7 @@ export default function App() {
                 { label: 'Delete workspace', destructive: true, run: () => { void deleteWorkspace(selected); } },
               ]}>⋯</ActionMenu>
             </div>
-            {editing === selected.id && nameForm}
+            {editing?.id === selected.id && nameForm}
             {!selected.tabs.length && <p className="desktopEmpty muted">No saved tabs. Add tabs from Open tabs.</p>}
             <ul className={gridView ? 'desktopTabGrid' : undefined}>{rows.map(({ tab, index }) => {
               const location = { workspaceId: selected.id, index, tab };

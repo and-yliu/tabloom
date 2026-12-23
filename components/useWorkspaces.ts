@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  currentTabs, load, restore, save, subscribeToCurrentTabs, subscribeToWorkspaces, tabSnapshot, uniqueTabs,
+  currentTabs, isIncognito, load, restore, save, subscribeToCurrentTabs, subscribeToWorkspaces, tabSnapshot, uniqueTabs,
   type LiveWindow, type RestoreTarget, type SavedTab, type Workspace,
 } from '../services/workspaces';
 
@@ -69,6 +69,9 @@ export function useWorkspaces() {
     const snapshots = selected.map(tabSnapshot);
     const toSave = skipDuplicates ? uniqueTabs(snapshots, destination?.tabs) : snapshots;
     if (!toSave.length) throw new Error('These URLs are already saved in the destination.');
+    if (isIncognito() && !confirm('Save these Incognito tabs? Their titles and URLs will stay visible in regular windows after you leave Incognito.')) {
+      throw new Error('Save canceled.');
+    }
 
     const workspace = {
       ...destination,

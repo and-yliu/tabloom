@@ -16,6 +16,7 @@ export type Workspace = ResumeContext & {
   appearance?: WorkspaceAppearance;
 };
 const key = 'workspaces.v1';
+export const isIncognito = () => browser.extension.inIncognitoContext;
 export const safeUrl = (url: string) => /^https?:\/\//i.test(url);
 type BrowserTab = Browser.tabs.Tab;
 type DuplicateTab = { id: number; url: string };

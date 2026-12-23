@@ -1,6 +1,8 @@
 # Tabloom
 Local-first browser workspace extension. Chrome MV3, WXT, React, TypeScript, Tailwind.
 
+Tabloom requires Chrome 123 or later. Read the [privacy policy](https://and-yliu.github.io/tabloom-privacy/) for details about storage and permissions. When you enable Tabloom in Incognito, it asks before saving tabs. Saved titles and URLs stay visible in regular windows.
+
 ## Run locally
 Install Node.js 22+ and npm. From this directory run `npm install`, then `npm run dev` to launch the development browser. Click the Tabloom toolbar icon to open the side panel. Alternatively run `npm run build`, visit `chrome://extensions`, enable Developer mode, select Load unpacked, and choose `.output/chrome-mv3`.
 
@@ -57,6 +59,12 @@ Open a workspace on the full page and choose **Details**. Review the local sessi
 Opening as a group creates a new Chrome tab group named after the workspace. Only newly opened tabs join the group, even if the same pages are already open or a group has the same name.
 
 Workspace search checks names, notes, saved titles, and URLs. It ranks literal matches and recognizes a small set of related English terms, such as **flight** and **airfare**. Search runs locally.
+
+## Chrome Web Store release
+
+Run the checks below, then run `npm run zip`. Upload the versioned Chrome ZIP from `.output/`. The [listing](store/listing.md) covers permissions, data handling, and reviewer steps. The [store icon](public/icon/128.png) and [screenshots](store/screenshots/) are ready for the listing. Screenshots use fictional workspaces.
+
+The [policy website](https://github.com/and-yliu/tabloom-privacy) is deployed separately. When data handling changes, update [PRIVACY.md](PRIVACY.md), [the standalone page](store/privacy/index.html), and the public site's `index.html` together.
 
 ## Checks
 `npm test`, `npm run check`, and `npm run build` after installing dependencies. Manually verify save, rename, search, delete, restart persistence and restore in a new window. For tab moves, create two workspaces on the full page and try both the menu and drag-and-drop. After a Chrome restart, search for the moved tab and resume the destination. Confirm the original browser tabs stay open. Check the panel at a narrow width in light and dark mode. Try each shortcut and confirm that the full page opens at the expected workspace, Open tabs, Overview, or Settings. Sort Overview and verify the order after reload.
