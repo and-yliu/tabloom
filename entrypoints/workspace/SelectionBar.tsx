@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ActionMenu from '../../components/ActionMenu';
 import type { LiveTab, Workspace } from '../../services/workspaces';
 
 export type LiveSelection = {
@@ -15,28 +16,33 @@ type Props = {
   hiddenCount: number;
   workspaces: Workspace[];
   disabled: boolean;
-  autoFocus: boolean;
   onClear: () => void;
   onSave: (selection: LiveSelection) => Promise<boolean>;
 };
 
-export default function SelectionBar({ tabs, group, hiddenCount, workspaces, disabled, autoFocus, onClear, onSave }: Props) {
-  const [destinationId, setDestinationId] = useState('');
-  const [name, setName] = useState(group?.name ?? '');
+export function WorkspaceSaveActions({ workspaces, disabled, onSave }: {
+  workspaces: Workspace[];
+  disabled: boolean;
+  onSave: (destinationId: string) => Promise<void>;
+}) {
+  return <div className="workspaceSaveActions">
+    {workspaces.length > 0 && <ActionMenu label="Add to workspace" disabled={disabled} actions={workspaces.map(workspace => ({
+      label: workspace.name, disabled, run: () => void onSave(workspace.id),
+    }))}>Add to workspace ▾</ActionMenu>}
+    <button type="button" className="primary" aria-haspopup="dialog" disabled={disabled}
+      onClick={() => void onSave('')}>New workspace…</button>
+  </div>;
+}
+
+export default function SelectionBar({ tabs, group, hiddenCount, workspaces, disabled, onClear, onSave }: Props) {
   const [skipDuplicates, setSkipDuplicates] = useState(true);
-  return <form className="selectionBar" onSubmit={async event => {
-    event.preventDefault();
-    if (disabled || (!destinationId && !name.trim())) return;
-    if (await onSave({ tabs, groupId: group?.id, destinationId, name: name.trim(), skipDuplicates })) onClear();
-  }}>
+  return <div className="selectionBar" role="group" aria-label="Selected tabs">
     <strong role="status">{tabs.length} selected{hiddenCount > 0 && ` · ${hiddenCount} hidden`}</strong>
-    <button type="button" onClick={onClear}>Clear</button>
-    <label><input type="checkbox" checked={skipDuplicates} onChange={e => setSkipDuplicates(e.currentTarget.checked)} /> Skip duplicate URLs</label>
-    <select aria-label="Save to workspace" value={destinationId} onChange={e => setDestinationId(e.currentTarget.value)}>
-      <option value="">New workspace</option>
-      {workspaces.map(workspace => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}
-    </select>
-    {!destinationId && <input aria-label="Workspace name" placeholder="Workspace name" autoFocus={autoFocus} value={name} onChange={e => setName(e.currentTarget.value)} />}
-    <button className="primary" disabled={disabled || (!destinationId && !name.trim())}>Save selected</button>
-  </form>;
+    <button type="button" disabled={disabled} onClick={onClear}>Clear</button>
+    <label><input type="checkbox" disabled={disabled} checked={skipDuplicates}
+      onChange={e => setSkipDuplicates(e.currentTarget.checked)} /> Skip duplicate URLs</label>
+    <WorkspaceSaveActions workspaces={workspaces} disabled={disabled} onSave={async destinationId => {
+      if (await onSave({ tabs, groupId: group?.id, destinationId, name: group?.name ?? '', skipDuplicates })) onClear();
+    }} />
+  </div>;
 }

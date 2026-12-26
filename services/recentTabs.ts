@@ -23,14 +23,17 @@ export async function recentTabs(query: string): Promise<RecentTab[] | 'private'
   ).sort((a, b) => b.visitedAt - a.visitedAt);
 }
 
-export function watchHistoryAccess(refresh: () => void) {
+export function watchHistoryAccess(onChange: (granted: boolean) => void) {
   const changed = (details: { permissions?: string[] }) => {
-    if (details.permissions?.includes('history')) refresh();
+    if (details.permissions?.includes('history')) onChange(true);
   };
-  browser.permissions.onRemoved.addListener(changed);
+  const removed = (details: { permissions?: string[] }) => {
+    if (details.permissions?.includes('history')) onChange(false);
+  };
+  browser.permissions.onRemoved.addListener(removed);
   browser.permissions.onAdded.addListener(changed);
   return () => {
-    browser.permissions.onRemoved.removeListener(changed);
+    browser.permissions.onRemoved.removeListener(removed);
     browser.permissions.onAdded.removeListener(changed);
   };
 }

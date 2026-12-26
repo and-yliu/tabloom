@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import type { Workspace, WorkspaceAppearance } from '../../services/workspaces';
-import { colors, icons } from '../../components/WorkspaceMarker';
+import { colors, WorkspaceMarker } from '../../components/WorkspaceMarker';
 import ActionMenu from '../../components/ActionMenu';
+import EmojiPicker from '../../components/EmojiPicker';
 
-const iconOptions = ['circle', 'square', 'diamond', 'star'] as const;
 const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 export default function WorkspaceAppearanceControls({ workspace, busy, onChange }: {
@@ -11,6 +12,7 @@ export default function WorkspaceAppearanceControls({ workspace, busy, onChange 
   onChange: (appearance: WorkspaceAppearance) => void;
 }) {
   const appearance = workspace.appearance ?? {};
+  const [choosingEmoji, setChoosingEmoji] = useState(false);
   return <fieldset className="appearanceControls" disabled={busy}>
     <legend>Workspace appearance</legend>
     <div className="appearanceControl"><span>Color</span>
@@ -24,10 +26,13 @@ export default function WorkspaceAppearanceControls({ workspace, busy, onChange 
       ]}>{titleCase(appearance.color ?? 'automatic')} ▾</ActionMenu>
     </div>
     <div className="appearanceControl"><span>Icon</span>
-      <ActionMenu label="Workspace icon" disabled={busy} actions={iconOptions.map(icon => ({
-        label: `${icons[icon]} ${titleCase(icon)}`, checked: icon === (appearance.icon ?? 'circle'),
-        run: () => onChange({ ...appearance, icon }),
-      }))}>{icons[appearance.icon ?? 'circle']} {titleCase(appearance.icon ?? 'circle')} ▾</ActionMenu>
+      <button type="button" aria-haspopup="dialog" onClick={() => setChoosingEmoji(true)}>
+        <WorkspaceMarker workspace={workspace} /> Choose emoji
+      </button>
     </div>
+    {choosingEmoji && <EmojiPicker onClose={() => setChoosingEmoji(false)} onPick={emoji => {
+      setChoosingEmoji(false);
+      onChange({ ...appearance, icon: { emoji } });
+    }} />}
   </fieldset>;
 }

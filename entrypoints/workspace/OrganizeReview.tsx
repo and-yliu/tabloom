@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { organizeTabs, savedLocations } from '../../services/organize';
 import type { SavedTab, Workspace } from '../../services/workspaces';
+import { WorkspaceSaveActions } from './SelectionBar';
 
 type Props = {
   tabs: SavedTab[];
   workspaces: Workspace[];
   busy: boolean;
-  onSave: (tabs: SavedTab[], name: string, destinationId: string) => Promise<boolean>;
+  onSave: (tabs: SavedTab[], name: string, destinationId: string) => Promise<Workspace | undefined>;
   onCancel: () => void;
 };
 
@@ -16,8 +17,7 @@ const saved = -2;
 export default function OrganizeReview({ tabs, workspaces, busy, onSave, onCancel }: Props) {
   const [suggestions] = useState(() => organizeTabs(tabs));
   const [names, setNames] = useState(() => suggestions.map(group => group.name));
-  const [destinations, setDestinations] = useState<Record<number, string>>({});
-  const [finished, setFinished] = useState<number[]>([]);
+  const [finished, setFinished] = useState<Record<number, string>>({});
   const [assignments, setAssignments] = useState(() => {
     const values = tabs.map(() => unassigned);
     for (const [group, suggestion] of suggestions.entries()) {
@@ -49,7 +49,7 @@ export default function OrganizeReview({ tabs, workspaces, busy, onSave, onCance
             setAssignments(current => current.map((item, position) => position === index ? group : item));
           }}>
           <option value={unassigned}>Unassigned</option>
-          {names.map((name, group) => !finished.includes(group) &&
+          {names.map((name, group) => !(group in finished) &&
             <option key={group} value={group}>{name.trim() || `Group ${group + 1}`}</option>)}
         </select>
       </li>
@@ -62,8 +62,7 @@ export default function OrganizeReview({ tabs, workspaces, busy, onSave, onCance
       {!suggestions.length && <p className="muted">No strong matches. You can create a group or save a selection from the open tab list.</p>}
       {names.map((name, group) => {
         const members = indices.filter(index => assignments[index] === group);
-        const destinationId = destinations[group] ?? '';
-        if (finished.includes(group)) return <p key={group} className="muted">Saved {workspaces.find(workspace => workspace.id === destinationId)?.name ?? name}.</p>;
+        if (group in finished) return <p key={group} className="muted sessionSummary" role="status">Saved to {finished[group]}.</p>;
         return (
           <article key={group}>
             <label className="stack">Group name
@@ -78,24 +77,12 @@ export default function OrganizeReview({ tabs, workspaces, busy, onSave, onCance
               <summary>Review tabs</summary>
               <ul>{members.map(renderTab)}</ul>
             </details>
-            <div className="actions">
-              <label className="stack">Save to
-                <select value={destinationId} disabled={busy} onChange={event => {
-                  const value = event.currentTarget.value;
-                  setDestinations(current => ({ ...current, [group]: value }));
-                }}>
-                  <option value="">New workspace</option>
-                  {workspaces.map(workspace => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}
-                </select>
-              </label>
-              <button className="primary" disabled={busy || !members.length || (!name.trim() && !destinationId)}
-                onClick={async () => {
-                  if (await onSave(members.map(index => tabs[index]), name.trim(), destinationId)) {
-                    setFinished(current => [...current, group]);
-                    setAssignments(current => current.map(item => item === group ? saved : item));
-                  }
-                }}>Save group</button>
-            </div>
+            <WorkspaceSaveActions workspaces={workspaces} disabled={busy || !members.length} onSave={async destinationId => {
+              const result = await onSave(members.map(index => tabs[index]), name.trim(), destinationId);
+              if (!result) return;
+              setFinished(current => ({ ...current, [group]: result.name }));
+              setAssignments(current => current.map(item => item === group ? saved : item));
+            }} />
           </article>
         );
       })}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { openTabIndex, windowSections, type TabFilter } from '../../services/openTabs';
 import {
   closeDuplicateTabs, focusTab, planDuplicateClose, subscribeToCurrentTabs, tabSnapshot,
@@ -13,22 +13,20 @@ type Props = {
   current: LiveWindow;
   workspaces: Workspace[];
   disabled: boolean;
-  create: boolean;
-  emptyForm: ReactNode;
   onSave: (selection: LiveSelection, allWindows: boolean) => Promise<boolean>;
-  onSaveGroup: (tabs: SavedTab[], name: string, id: string) => Promise<boolean>;
+  onSaveGroup: (tabs: SavedTab[], name: string, id: string) => Promise<Workspace | undefined>;
   onAccept: (tab: SavedTab, workspace: Workspace) => void;
   onMessage: (message: string) => void;
   run: (action: () => Promise<void>) => Promise<boolean>;
 };
 
-export default function OpenTabs({ current, workspaces, disabled, create, emptyForm, onSave, onSaveGroup, onAccept, onMessage, run }: Props) {
+export default function OpenTabs({ current, workspaces, disabled, onSave, onSaveGroup, onAccept, onMessage, run }: Props) {
   const [wide, setWide] = useState(false);
   const [all, setAll] = useState<LiveWindow>();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TabFilter>('All');
   const [groupId, setGroupId] = useState<number>();
-  const [selection, setSelection] = useState(() => new Map((create ? current.tabs : []).map(tab => [tab.id, tab.url])));
+  const [selection, setSelection] = useState(() => new Map<number, string>());
   const [review, setReview] = useState<SavedTab[]>();
   const [plan, setPlan] = useState<DuplicatePlan>();
 
@@ -135,7 +133,6 @@ export default function OpenTabs({ current, workspaces, disabled, create, emptyF
     <div className="openList">
       {!shown.length && <p role="status" className="muted">{wide && !all ? 'Loading tabs…' : !tabs.length ? 'No web tabs open.' :
         term ? 'No matching tabs.' : filter === 'Duplicates' ? 'No duplicate URLs.' : 'All open tabs are saved.'}</p>}
-      {create && !wide && !tabs.length && emptyForm}
       {sections.map(section => {
         const rows = section.tabs.filter(tab => visible.has(tab.id));
         return rows.length > 0 && <div key={section.id}>
@@ -157,7 +154,7 @@ export default function OpenTabs({ current, workspaces, disabled, create, emptyF
       <WorkspaceSuggestions tabs={shown} workspaces={workspaces} busy={disabled} onAccept={onAccept} />
     </div>
     {!!selected.length && <SelectionBar key={groupId ?? 'manual'} tabs={selected} group={group} hiddenCount={hiddenCount}
-      workspaces={workspaces} disabled={disabled} autoFocus={create}
+      workspaces={workspaces} disabled={disabled}
       onClear={() => select([], false, true)} onSave={selection => onSave(selection, wide)} />}
   </section>;
 }

@@ -50,11 +50,11 @@ export default function CollectionOverview({
           label, checked: order === value, run: () => onOrderChange(value),
         }))}>Sort ▾</ActionMenu>}
         <button type="button" aria-pressed={showTabs} onClick={() => setShowTabs(value => !value)}>Quick save</button>
-        <button className="primary" type="button" disabled={!ready || busy} onClick={onCreate}>+ New workspace</button>
+        <button className="primary" type="button" aria-haspopup="dialog" disabled={!ready || busy} onClick={onCreate}>+ New workspace</button>
       </div>
     </div>
     {!ready && <p role="status">Loading workspaces…</p>}
-    {ready && items.length === 0 && <p className="muted">Save your current window to create a workspace.</p>}
+    {ready && items.length === 0 && <p className="muted">Create a workspace to start organizing tabs. You can add pages now or later.</p>}
     <div className="collectionLayout" data-dock={showTabs}>
       <div className="collectionGrid">{sorted.map(workspace => <section key={workspace.id} className="collectionCard"
         data-drop={target === workspace.id}

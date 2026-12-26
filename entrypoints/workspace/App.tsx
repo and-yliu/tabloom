@@ -36,11 +36,10 @@ function tabDomain(url: string) {
   catch { return url; }
 }
 
-type Destination = WorkspacePage | { kind: 'create'; request: string };
-
 export default function App() {
   const {
-    items, liveWindow, ready, busy, message, setMessage, run, commit, saveWindow, saveTabsToWorkspace, resumeWorkspace,
+    items, liveWindow, ready, busy, message, setMessage, run, commit,
+    startCreation, creator, saveWindow, addTabsToWorkspace, resumeWorkspace,
   } = useWorkspaces();
   const { tabs } = liveWindow;
   const [name, setName] = useState('');
@@ -49,7 +48,7 @@ export default function App() {
   const breakMinutes = useBreakValue(loadBreakMinutes, subscribeToBreakMinutes, setMessage);
   const draggedTab = useRef<TabLocation | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
-  const [destination, setDestination] = useState<Destination>(() => workspacePageFromHash(window.location.hash));
+  const [destination, setDestination] = useState<WorkspacePage>(() => workspacePageFromHash(window.location.hash));
   const [inspector, setInspector] = useState(false);
   const [view, setView] = useState(loadWorkspaceView);
   const { gridView, sidebarWidth, inspectorWidth, tabOrder, theme } = view;
@@ -79,15 +78,27 @@ export default function App() {
     return () => window.removeEventListener('keydown', search);
   }, []);
 
-  function saveSelection(selection: LiveSelection, allWindows = false) {
+  async function saveSelection(selection: LiveSelection, allWindows: boolean) {
+    if (!selection.destinationId) {
+      const created = await startCreation({ kind: 'selection', ...selection, allWindows });
+      if (created) showWorkspace(created);
+      return !!created;
+    }
     return run(async () => {
       const matched = checkedSelection(await currentTabs(allWindows), selection.tabs, selection.groupId);
-      await saveTabsToWorkspace(matched, selection.name, selection.destinationId, selection.skipDuplicates);
+      await addTabsToWorkspace(matched, selection.destinationId, selection.skipDuplicates);
     });
   }
 
+  async function saveGroup(tabs: SavedTab[], name: string, destinationId: string) {
+    if (!destinationId) return startCreation({ kind: 'organized', tabs, name });
+    let saved: Workspace | undefined;
+    await run(async () => { saved = await addTabsToWorkspace(tabs, destinationId, true); });
+    return saved;
+  }
+
   function acceptSuggestion(tab: SavedTab, destination: Workspace) {
-    void run(() => saveTabsToWorkspace([tab], destination.name, destination.id, true));
+    void run(async () => { await addTabsToWorkspace([tab], destination.id, true); });
   }
 
   function saveContext(workspace: Workspace, expected: ResumeContext, next: ResumeContext) {
@@ -174,7 +185,7 @@ export default function App() {
   const selected = destination.kind === 'workspace' ? items.find(item => item.id === destination.id) : undefined;
   const summary = useMemo(() => inspector && selected ? summarizeSession(selected.tabs) : '', [inspector, selected]);
   const showCollections = destination.kind === 'collections' || (destination.kind === 'workspace' && !selected);
-  const showWindow = destination.kind === 'window' || destination.kind === 'create';
+  const showWindow = destination.kind === 'window';
 
   useLayoutEffect(() => {
     const indicator = selectionIndicator.current;
@@ -196,7 +207,7 @@ export default function App() {
     return () => observer.disconnect();
   }, [destination, items, selected, sidebarOpen, tabs.length]);
 
-  const navigate = useCallback((next: Destination) => {
+  const navigate = useCallback((next: WorkspacePage) => {
     setDestination(next);
     setContextTarget(null);
     setInspectedTab(null);
@@ -216,7 +227,7 @@ export default function App() {
       navigate({ kind: 'collections' });
       return;
     }
-    const hash = workspacePageHash(destination.kind === 'create' ? { kind: 'window' } : destination);
+    const hash = workspacePageHash(destination);
     if (window.location.hash !== hash) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search + hash);
     }
@@ -229,8 +240,13 @@ export default function App() {
     requestAnimationFrame(() => nameInput.current?.select());
   }
 
+  async function newWorkspace(kind: 'blank' | 'window') {
+    const created = await startCreation({ kind });
+    if (created) showWorkspace(created);
+  }
+
   function startNewWorkspace() {
-    navigate({ kind: 'create', request: crypto.randomUUID() });
+    void newWorkspace('blank');
   }
 
   function inspectTab(location: TabLocation) {
@@ -260,7 +276,7 @@ export default function App() {
     {
       label: selected ? `Save window tabs to ${selected.name}` : 'Save window tabs as a workspace',
       icon: '↳',
-      run: selected ? () => void saveWindow(selected.name, selected.id) : startNewWorkspace,
+      run: selected ? () => void saveWindow(selected.id) : () => void newWorkspace('window'),
       disabled: !ready || busy || !tabs.length,
     },
     { label: 'Manage open tabs', icon: '▣', run: () => navigate({ kind: 'window' }) },
@@ -270,29 +286,22 @@ export default function App() {
     { label: 'Open Settings', icon: '⚙', run: () => navigate({ kind: 'settings' }) },
   ];
 
-  const nameForm = <form className="workspaceNameForm" onSubmit={event => {
+  const renameForm = editing && <form className="workspaceNameForm" onSubmit={event => {
     event.preventDefault();
     const title = name.trim();
     if (!ready || busy || !title) return;
     void run(async () => {
-      if (editing) {
-        if (items.find(item => item.id === editing.id)?.name !== editing.name) {
-          throw new Error('This workspace was renamed in another view. Cancel and reopen Rename to review it.');
-        }
-        await commit(items.map(item => item.id === editing.id ? { ...item, name: title, updatedAt: Date.now() } : item));
-        setEditing(null);
-      } else {
-        // This form creates an empty workspace. Saving live tabs uses the selection bar.
-        const workspace = { id: crypto.randomUUID(), name: title, tabs: [], updatedAt: Date.now() };
-        await commit([workspace, ...items]);
-        setDestination({ kind: 'workspace', id: workspace.id });
+      if (items.find(item => item.id === editing.id)?.name !== editing.name) {
+        throw new Error('This workspace was renamed in another view. Cancel and reopen Rename to review it.');
       }
+      await commit(items.map(item => item.id === editing.id ? { ...item, name: title, updatedAt: Date.now() } : item));
+      setEditing(null);
       setName('');
-      setMessage('Workspace saved.');
+      setMessage('Workspace renamed.');
     });
   }}><input ref={nameInput} aria-label="Workspace name" placeholder="Workspace name" value={name} onChange={event => setName(event.target.value)} />
-    <button className="primary" disabled={!ready || busy || !name.trim()}>{editing ? 'Rename' : 'Save tabs'}</button>
-    {editing && <button type="button" onClick={() => { setEditing(null); setName(''); }}>Cancel</button>}
+    <button className="primary" disabled={!ready || busy || !name.trim()}>Rename</button>
+    <button type="button" onClick={() => { setEditing(null); setName(''); }}>Cancel</button>
   </form>;
 
   const rows = selected?.tabs.map((tab, index) => ({ tab, index })) ?? [];
@@ -321,7 +330,7 @@ export default function App() {
       <button aria-label="Open tabs" title="Open tabs" aria-current={showWindow ? 'page' : undefined} onClick={() => navigate({ kind: 'window' })}><NavigationIcon name="window" /><span className="navLabel">Open tabs</span></button>
       <button aria-label="Recent" title="Recent" aria-current={destination.kind === 'recent' ? 'page' : undefined} onClick={() => navigate({ kind: 'recent' })}><NavigationIcon name="recent" /><span className="navLabel">Recent</span></button>
       <button aria-label="Blocked websites" title="Blocked websites" aria-current={destination.kind === 'blocked' ? 'page' : undefined} onClick={() => navigate({ kind: 'blocked' })}><NavigationIcon name="blocked" /><span className="navLabel">Blocked websites</span></button>
-      <div className="navHeading"><span className="navLabel">Workspaces</span><button aria-label="New workspace" title="New workspace" onClick={startNewWorkspace}><NavigationIcon name="add" /></button></div>
+      <div className="navHeading"><span className="navLabel">Workspaces</span><button aria-label="New workspace" title="New workspace" aria-haspopup="dialog" disabled={!ready || busy} onClick={startNewWorkspace}><NavigationIcon name="add" /></button></div>
       {items.map(item => <button key={item.id} aria-current={selected === item ? 'page' : undefined}
         aria-label={item.name} title={item.name}
         aria-haspopup="menu"
@@ -349,6 +358,7 @@ export default function App() {
     </nav>
     {sidebarOpen && <ResizeHandle label="Resize sidebar" controls="workspace-navigation" edge="right"
       width={sidebarWidth} {...sidebarLimits} onResize={width => setView(value => ({ ...value, sidebarWidth: width }))} />}
+    {creator}
     <SearchPalette dialog={searchDialog} workspaces={items} tabs={tabs} commands={commands} query={query} ready={ready}
       onQuery={setQuery} onWorkspace={showWorkspace} onTab={tab => void run(() => focusTab(tab))} />
     <div className="workspaceLayout">
@@ -359,12 +369,11 @@ export default function App() {
         onSaveTab={(tab, workspace) => void run(async () => {
           const latest = (await currentTabs()).find(candidate => candidate.id === tab.id && candidate.url === tab.url);
           if (!latest) throw new Error('That tab changed. Choose it again from Open tabs.');
-          await saveTabsToWorkspace([latest], workspace.name, workspace.id, true);
+          await addTabsToWorkspace([latest], workspace.id, true);
         })} />}
       {destination.kind === 'recent' && <RecentTabs />}
-      {showWindow && <OpenTabs key={destination.kind === 'create' ? destination.request : 'window'} current={liveWindow} workspaces={items}
-        create={destination.kind === 'create'} emptyForm={nameForm} disabled={!ready || busy}
-        onSave={saveSelection} onSaveGroup={(tabs, name, id) => run(() => saveTabsToWorkspace(tabs, name, id, true))}
+      {showWindow && <OpenTabs current={liveWindow} workspaces={items} disabled={!ready || busy}
+        onSave={saveSelection} onSaveGroup={saveGroup}
         onAccept={acceptSuggestion} onMessage={setMessage} run={run} />}
       {destination.kind === 'settings' && <Settings theme={theme} minutes={breakMinutes}
         onThemeChange={theme => setView(value => ({ ...value, theme }))} onError={setMessage} />}
@@ -426,7 +435,7 @@ export default function App() {
               })} />
             </aside>}
             <div className="actions">
-              <button disabled={busy || !tabs.length} onClick={() => void saveWindow(selected.name, selected.id)}>Save window tabs</button>
+              <button disabled={busy || !tabs.length} onClick={() => void saveWindow(selected.id)}>Save window tabs</button>
               <ActionMenu label="Sort saved tabs" actions={([
                 ['saved', 'Saved order'], ['title', 'Title'], ['domain', 'Domain'],
               ] satisfies [TabOrder, string][]).map(([order, label]) => ({
@@ -437,8 +446,8 @@ export default function App() {
                 { label: 'Delete workspace', destructive: true, run: () => { void deleteWorkspace(selected); } },
               ]}>⋯</ActionMenu>
             </div>
-            {editing?.id === selected.id && nameForm}
-            {!selected.tabs.length && <p className="desktopEmpty muted">No saved tabs. Add tabs from Open tabs.</p>}
+            {editing?.id === selected.id && renameForm}
+            {!selected.tabs.length && <p className="desktopEmpty muted">This workspace is empty. Save this window or select pages in Open tabs.</p>}
             <ul className={gridView ? 'desktopTabGrid' : undefined}>{rows.map(({ tab, index }) => {
               const location = { workspaceId: selected.id, index, tab };
               return <SavedTabRow

@@ -128,10 +128,8 @@
 .fullWorkspacePage .desktopNav > button[aria-current] { background: transparent; }
 .fullWorkspacePage .desktopNav > .desktopSettingsLink { margin-top: 16px; }
 .fullWorkspacePage .desktopNav > button.navDrop { outline: 2px solid var(--accent); outline-offset: -2px; }
-:is(.desktopNav > button, .collectionCard) .desktopWorkspaceMarker { flex: 0 0 14px; text-align: center; color: light-dark(#4c8069, #83b29b); font-size: 13px; }
-:is(.desktopNav > button, .collectionCard) .desktopWorkspaceMarker[data-color="lavender"] { color: light-dark(#7562aa, #b7a5e3); }
-:is(.desktopNav > button, .collectionCard) .desktopWorkspaceMarker[data-color="blue"] { color: light-dark(#547dab, #8cb5e5); }
-:is(.desktopNav > button, .collectionCard) .desktopWorkspaceMarker[data-color="amber"] { color: light-dark(#9a681f, #d9ad71); }
+.fullWorkspacePage .desktopNav > button:has(.desktopWorkspaceMarker) { padding-block: 3px; }
+.collectionCard .desktopWorkspaceMarker { width: 28px; height: 28px; font-size: 16px; }
 .workspaceRailGlyph { display: none; }
 .fullWorkspacePage.sidebarCollapsed .desktopNav { padding: 5px 7px; max-height: none; scrollbar-width: none; }
 .fullWorkspacePage.sidebarCollapsed .desktopNav > button {
@@ -141,12 +139,9 @@
 }
 .sidebarCollapsed .desktopNavIndicator { inset-inline: 7px; }
 .sidebarCollapsed .desktopNav > button .desktopWorkspaceMarker {
-  display: grid;
-  place-items: center;
-  flex: 0 0 28px;
+  width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: color-mix(in srgb, currentColor 13%, transparent);
   font-size: 16px;
   font-weight: 650;
 }
@@ -193,7 +188,6 @@
   font-weight: 600;
 }
 .fullWorkspacePage .desktopLibrary :is(h3, .libraryRow) button:hover { text-decoration: underline; }
-.desktopLibrary .desktopWorkspaceMarker { color: var(--accent); }
 .collectionOverview { container-type: inline-size; }
 .fullWorkspacePage .collectionOverview .workspaceToolbar {
   min-height: 58px;
@@ -331,7 +325,7 @@
 .tabOpen { grid-column: 4; grid-row: 1; color: var(--secondary); justify-self: center; }
 .fullWorkspacePage .savedTabActions button { font-size: 12px; }
 .fullWorkspacePage .savedTabActions button::after { content: none; }
-.fullWorkspacePage .desktopEmpty { padding: 0 20px; }
+.fullWorkspacePage .desktopEmpty { grid-row: 5; padding: 0 24px; }
 .desktopInspector { grid-row: 6; padding: 14px 17px; border-top: 1px solid var(--line); background: var(--inspector-bg); overflow-wrap: anywhere; }
 .desktopInspector { animation: desktop-appear 180ms ease-out; }
 .desktopInspector h3 { font-weight: 650; }
@@ -370,6 +364,7 @@
 .appearanceControls legend { font-size: 12px; font-weight: 650; }
 .appearanceControl { display: grid; grid-template-columns: 45px minmax(0, 1fr); align-items: center; gap: 6px; margin-top: 7px; }
 .fullWorkspacePage .appearanceControl > button { min-width: 0; text-align: left; }
+.fullWorkspacePage .appearanceControl > button[aria-haspopup="dialog"] { display: flex; align-items: center; gap: 7px; padding: 4px; white-space: normal; }
 .fullWorkspacePage .savedTab.inspectedTab { background: var(--selection); }
 .fullWorkspacePage article > .desktopTabGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); align-content: start; gap: 8px; border: 0; }
 .fullWorkspacePage .desktopTabGrid .savedTab { grid-template-columns: 28px minmax(0, 1fr) 20px; border: 1px solid var(--line); margin: 0; }

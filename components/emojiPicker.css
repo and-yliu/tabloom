@@ -1,0 +1,33 @@
+dialog.emojiPicker {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(360px, 100vw - 20px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 48px #0003;
+}
+.emojiPicker::backdrop { background: #121b1650; }
+.emojiHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 0 16px;
+  font-size: 15px;
+}
+.emojiHeading strong { margin-right: auto; }
+.emojiPicker .emojiHeading .emojiClose {
+  background: transparent;
+  border-color: transparent;
+  font-size: 20px;
+  padding: 0;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+}
+.emojiPicker .emojiHeading .emojiClose:hover { background: light-dark(#f3f5f3, #303530); }

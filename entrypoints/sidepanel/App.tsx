@@ -10,7 +10,9 @@ import WindowSave from './WindowSave';
 import WorkspaceRow from './WorkspaceRow';
 
 export default function App() {
-  const { items, liveWindow, ready, busy, message, setMessage, run, saveWindow, resumeWorkspace } = useWorkspaces();
+  const {
+    items, liveWindow, ready, busy, message, setMessage, run, saveWindow, resumeWorkspace, startCreation, creator,
+  } = useWorkspaces();
   const minutes = useBreakValue(loadBreakMinutes, subscribeToBreakMinutes, setMessage);
   const [query, setQuery] = useState('');
   const searching = !!query.trim();
@@ -23,6 +25,10 @@ export default function App() {
     void run(async () => { await openWorkspacePage(page); });
   }
 
+  async function createWorkspace(kind: 'blank' | 'window') {
+    if (await startCreation({ kind })) setQuery('');
+  }
+
   return <main>
     <header>
       <h1><span className="logo" aria-hidden="true">✳</span>Tabloom</h1>
@@ -32,14 +38,18 @@ export default function App() {
     </header>
 
     <WindowSave count={liveWindow.tabs.length} workspaces={items} disabled={!ready || busy}
-      onManage={() => openPage({ kind: 'window' })} onSave={async (name, id) => {
-        const saved = await saveWindow(name, id);
-        if (saved) setQuery('');
-        return saved;
-      }} />
+      onManage={() => openPage({ kind: 'window' })}
+      onCreate={() => void createWorkspace('window')}
+      onAdd={async id => { if (await saveWindow(id)) setQuery(''); }} />
 
     <section className="library" aria-labelledby="library-title">
-      <h2 id="library-title">Workspaces {ready && <span>{results.length}</span>}</h2>
+      <div className="libraryHeading">
+        <h2 id="library-title">Workspaces {ready && <span>{results.length}</span>}</h2>
+        <button type="button" className="pageLink" aria-haspopup="dialog" disabled={!ready || busy}
+          onClick={() => void createWorkspace('blank')}>
+          <NavigationIcon name="add" /> New workspace
+        </button>
+      </div>
       {items.length > 0 && <label className="search">
         <NavigationIcon name="search" />
         <input type="search" aria-label="Search workspaces and tabs" placeholder="Search workspaces and tabs…"
@@ -48,8 +58,8 @@ export default function App() {
       {!ready ? <p className="empty">Loading workspaces…</p> :
         !items.length ? <div className="empty">
           <NavigationIcon name="overview" />
-          <strong>No saved workspaces yet</strong>
-          <p>{liveWindow.tabs.length ? 'Save this window to pick up where you left off.' : 'Open a web page in this window to save it here.'}</p>
+          <strong>No workspaces yet</strong>
+          <p>{liveWindow.tabs.length ? 'Start empty, choose tabs, or save this window.' : 'Create a workspace now and add tabs later.'}</p>
         </div> :
         !results.length ? <p className="empty" role="status">No matching workspaces or tabs.</p> :
         results.map(({ workspace, tabs }) => <WorkspaceRow key={`${workspace.id}-${searching}`}
@@ -70,5 +80,6 @@ export default function App() {
       </div>
       <p>Saved locally. Resume keeps existing tabs open.</p>
     </footer>
+    {creator}
   </main>;
 }

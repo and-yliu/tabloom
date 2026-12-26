@@ -65,3 +65,25 @@ test('searches past pages newest first and excludes internal and incomplete entr
     { url: 'https://docs.example/', title: 'Docs', visitedAt: 10 },
   ]);
 });
+
+test('history permission changes distinguish grants and revocations and unsubscribe cleanly', async () => {
+  const { watchHistoryAccess } = await import('../services/recentTabs.ts');
+  function event() {
+    const callbacks = new Set();
+    return {
+      addListener: callback => callbacks.add(callback),
+      removeListener: callback => callbacks.delete(callback),
+      fire: permission => callbacks.forEach(callback => callback({ permissions: [permission] })),
+    };
+  }
+  chrome.permissions.onAdded = event();
+  chrome.permissions.onRemoved = event();
+  const access = [];
+  const stop = watchHistoryAccess(granted => access.push(granted));
+  chrome.permissions.onAdded.fire('history');
+  chrome.permissions.onRemoved.fire('tabs');
+  chrome.permissions.onRemoved.fire('history');
+  stop();
+  chrome.permissions.onAdded.fire('history');
+  assert.deepEqual(access, [true, false]);
+});

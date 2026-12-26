@@ -6,8 +6,18 @@ export type ResumeContext = { note?: string; startingUrl?: string };
 export type RestoreTarget = 'group' | 'window';
 export type WorkspaceAppearance = {
   color?: 'sage' | 'lavender' | 'blue' | 'amber';
-  icon?: 'circle' | 'square' | 'diamond' | 'star';
+  icon?: 'circle' | 'square' | 'diamond' | 'star' | { emoji: string };
 };
+
+export function workspaceEmoji(input: string): string | undefined {
+  const value = input.trim();
+  // Match a whole emoji sequence, including flags, skin tones and joined characters.
+  const emoji = /^\p{RGI_Emoji}$/v;
+  if (emoji.test(value)) return value;
+  // Some symbols, such as a plain heart, are pasted without emoji presentation.
+  if (emoji.test(value + '\uFE0F')) return value + '\uFE0F';
+}
+
 export type Workspace = ResumeContext & {
   id: string;
   name: string;
@@ -147,6 +157,46 @@ export function uniqueTabs(tabs: SavedTab[], existing: SavedTab[] = []) {
     seen.add(tab.url);
     return true;
   });
+}
+
+export type WorkspaceContents =
+  | { kind: 'blank' }
+  | { kind: 'window'; tabs: LiveTab[] }
+  | { kind: 'selection'; tabs: LiveTab[]; allWindows: boolean; groupId?: number }
+  | { kind: 'organized'; tabs: SavedTab[] };
+
+export type WorkspaceDraft = {
+  name: string;
+  appearance: WorkspaceAppearance;
+  contents: WorkspaceContents;
+  history?: SavedTab[];
+  skipDuplicates: boolean;
+};
+
+export async function prepareWorkspace({ name, appearance, contents, history = [], skipDuplicates }: WorkspaceDraft): Promise<Workspace> {
+  const title = name.trim();
+  if (!title) throw new Error('Enter a workspace name.');
+
+  let tabs: SavedTab[] = [];
+  if (contents.kind !== 'blank') {
+    if (history.length && (isIncognito() || !await browser.permissions.contains({ permissions: ['history'] }))) {
+      throw new Error('History access changed. Review your selected pages and try again.');
+    }
+    if (contents.kind === 'organized') {
+      // The organizer works on the snapshots the user reviewed.
+      tabs = contents.tabs;
+    } else if (contents.kind === 'window' || contents.tabs.length || contents.groupId !== undefined) {
+      const latest = await currentTabs(contents.kind === 'selection' && contents.allWindows);
+      if (contents.kind === 'window' && latest.length !== contents.tabs.length) {
+        throw new Error('The window changed. Review its tabs and try again.');
+      }
+      tabs = checkedSelection(latest, contents.tabs, contents.kind === 'selection' ? contents.groupId : undefined);
+    }
+    tabs = [...tabs, ...history];
+    if (!tabs.length || tabs.some(tab => !safeUrl(tab.url))) throw new Error('Select a web tab or start empty.');
+    tabs = (skipDuplicates ? uniqueTabs(tabs) : tabs).map(tabSnapshot);
+  }
+  return { id: crypto.randomUUID(), name: title, tabs, appearance, updatedAt: Date.now() };
 }
 
 export async function focusTab(tab: LiveTab) {

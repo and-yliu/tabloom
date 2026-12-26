@@ -6,9 +6,17 @@ Tabloom requires Chrome 123 or later. Read the [privacy policy](https://and-yliu
 ## Run locally
 Install Node.js 22+ and npm. From this directory run `npm install`, then `npm run dev` to launch the development browser. Click the Tabloom toolbar icon to open the side panel. Alternatively run `npm run build`, visit `chrome://extensions`, enable Developer mode, select Load unpacked, and choose `.output/chrome-mv3`.
 
+## Create a workspace
+
+Choose **New workspace** in Overview or the side panel, click **+** beside Workspaces in the sidebar, or choose **Create workspace** in search. Enter a name and choose a color and icon. New workspaces start with 📁. Click **Choose emoji** to search, browse categories, or paste your own emoji. You can change it later under **Details → Icon → Choose emoji**. **Empty** is the default, so you can start a workspace even when no web tabs are open.
+
+Select **This window** to include all its web tabs or **Choose tabs** to search this window and select pages. If a URL appears more than once, clear **Skip duplicate URLs** to keep extra copies. Choose **Create workspace** to save. On the full page, the new workspace opens for editing. **Cancel** or Escape returns you to where you started without saving.
+
+Under **Choose tabs**, switch between **Open tabs** and **History**. Choose **Allow history access** if prompted. Search up to 200 matching web pages from Chrome history, most recent first. Check pages across searches, then use **Review selected pages** to check or remove history selections. You can combine them with open tabs or create a workspace entirely from history. Only selected titles and URLs are saved when you create the workspace. No pages reopen during creation. History search is optional and unavailable in Incognito.
+
 ## Side panel
 
-Choose **Save window** to save the current window’s web tabs. Name a new workspace, or pick an existing workspace and choose **Add tabs** to add only new URLs. Use **Manage tabs** to select individual tabs or organize a window on the full page.
+Choose **Save window** to open the creation dialog with **This window** selected. To add only new URLs to an existing workspace, choose **Add to** and pick the workspace. **Manage tabs** opens the full-page tab manager.
 
 Search saved workspaces, tabs, and notes. Expand a workspace to read its note, open a saved page, or choose **Manage workspace** to edit it on the full page. Select **Resume** and choose **Open as a group in this window** or **Open in a new window**. Both options keep your current tabs open. You can also start a break from the bottom of the panel.
 
@@ -26,7 +34,7 @@ In the full-page view, open **Recent** and choose **Allow history access** to se
 
 In the full-page view, choose **Open tabs** and switch between **This window** and **All windows**. Search titles or URLs, filter by **Unsaved** or **Duplicates**, and click a title to focus its tab. Workspace names indicate exact URL matches. **Auto-organize** reviews the visible results.
 
-Select individual tabs, a Chrome group, or all shown results to save to a new or existing workspace. Selections survive searches and filters. Switching back to **This window** drops selections from other windows. **Skip duplicate URLs** excludes URLs already in the destination and repeated copies within the selection. **Select Chrome group** uses the group’s name by default and leaves its tabs open. For individual saves, try dragging tabs onto workspace cards with **Quick save** in **Overview**.
+Select individual tabs, a Chrome group, or all shown results. **New workspace…** brings the selection into the creation dialog. **Add to workspace** saves it directly to an existing workspace. Selections survive searches and filters. Switching back to **This window** drops selections from other windows. **Skip duplicate URLs** excludes URLs already in the destination and repeated copies within the selection. **Select Chrome group** uses the group’s name by default and leaves its tabs open. For individual saves, try dragging tabs onto workspace cards with **Quick save** in **Overview**.
 
 Under **Duplicates**, review the proposed list before confirming closure. Tabloom protects active and pinned tabs and keeps at least one copy of each URL across the chosen scope.
 

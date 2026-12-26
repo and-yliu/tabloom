@@ -43,13 +43,13 @@ button:disabled { cursor: default; opacity: .55; }
 .primary { border-color: transparent; color: #fff; background: #2d6949; }
 .primary:enabled:hover { background: #205738; }
 
-header, h1, .windowHeading, .workspaceHeading, .footerActions, .notice, .breakButton {
+header, h1, .windowHeading, .libraryHeading, .workspaceHeading, .footerActions, .notice, .breakButton {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-header, .windowHeading { flex-wrap: wrap; }
+header, .windowHeading, .libraryHeading { flex-wrap: wrap; }
 header { margin-bottom: 18px; }
 .logo {
   display: grid;
@@ -75,10 +75,15 @@ header { margin-bottom: 18px; }
 .pageLink:enabled:hover { background: transparent; text-decoration: underline; }
 .window { padding: 13px 14px; background: var(--tint); border-radius: 12px; }
 .window .pageLink { padding-bottom: 0; }
-.window form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
-.window select:has(+ input) { grid-column: 1 / -1; }
+.windowSaveActions { display: flex; flex-wrap: wrap; gap: 6px; }
+.windowSaveActions > button { font-size: 12px; padding-inline: 8px; }
+.windowSaveActions > button[aria-haspopup="menu"] { display: inline-flex; align-items: center; gap: 3px; color: var(--green); }
+.windowSaveActions svg { width: 13px; height: 13px; transform: rotate(90deg); }
+.windowSaveActions [aria-expanded="true"] svg { transform: rotate(-90deg); }
 
-.library { flex: 1; margin: 22px 0; }
+.library { flex: 1; margin: 18px 0 22px; }
+.libraryHeading .pageLink { min-height: 30px; }
+.libraryHeading .pageLink svg { width: 16px; height: 16px; }
 .library h2 { display: flex; align-items: center; gap: 7px; }
 .library h2 span { color: var(--muted); font-size: 12px; font-weight: 500; }
 .search { position: relative; display: block; margin: 10px 0 12px; }
@@ -108,20 +113,7 @@ article {
 }
 .toggle svg { width: 15px; color: var(--muted); }
 .toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
-.desktopWorkspaceMarker {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  font-size: 15px;
-  color: var(--green);
-  background: color-mix(in srgb, currentColor 12%, transparent);
-}
-.desktopWorkspaceMarker[data-color="lavender"] { color: light-dark(#7562aa, #b7a5e3); }
-.desktopWorkspaceMarker[data-color="blue"] { color: light-dark(#547dab, #8cb5e5); }
-.desktopWorkspaceMarker[data-color="amber"] { color: light-dark(#9a681f, #d9ad71); }
+.workspaceHeading .desktopWorkspaceMarker { width: 30px; height: 30px; border-radius: 9px; font-size: 16px; }
 .identity { flex: 1; min-width: 0; }
 .identity strong, li a > span:nth-child(2) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .identity strong { font-weight: 600; }
@@ -141,7 +133,7 @@ li a {
   color: inherit;
 }
 li a:hover { background: var(--hover); }
-li small { margin-left: auto; color: var(--green); }
+.preview li small { margin-left: auto; color: var(--green); }
 .tabFavicon { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--green); font-size: 11px; }
 .tabFavicon img { width: 16px; height: 16px; object-fit: contain; }
 
@@ -152,10 +144,12 @@ footer p { margin-top: 9px; font-size: 11px; color: var(--muted); text-align: ce
 .notice:not(:empty) { margin-bottom: 12px; padding: 7px 8px 7px 12px; border-radius: 8px; background: var(--tint); }
 .notice span { overflow-wrap: anywhere; max-height: 25dvh; overflow-y: auto; }
 .notice button { padding: 0 6px; font-size: 18px; background: transparent; border: 0; }
-@media (max-width: 310px) {
+@media (max-width: 330px) {
   main { padding-inline: 10px; }
   .window { padding: 10px; }
-  .desktopWorkspaceMarker { width: 22px; height: 22px; }
+}
+@media (max-width: 310px) {
+  .workspaceHeading .desktopWorkspaceMarker { width: 22px; height: 22px; font-size: 14px; }
   .workspaceHeading { gap: 4px; }
   .toggle { gap: 5px; }
 }
